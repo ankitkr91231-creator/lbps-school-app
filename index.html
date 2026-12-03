@@ -1605,6 +1605,7 @@ async function cloudCreateLogin(username, password) {
   }
   return r.data.user.id;
 }
+const lastLogin = () => { try { return localStorage.getItem('lbps_last') || ''; } catch (e) { return ''; } };
 function loginCell(s) {
   const u = db.users.find(x => x.sid === s.id);
   return u ? `<td><span class="badge b-ok">${esc(u.username)}</span> <button class="btn sm" onclick="App.showPw('${u.id}')">View password</button> <button class="btn sm" onclick="App.resetPw('${u.id}')">Reset password</button></td>`
@@ -1623,11 +1624,13 @@ if (CLOUD) {
       try { const q = await sb.rpc('login_name', {ident:u}); const v = q.error ? null : (Array.isArray(q.data) ? (q.data[0] && q.data[0].login_name) : q.data); if (v) name = v; } catch (e) {}
       const r = await sb.auth.signInWithPassword({email:emailOf(name), password:p});
       if (r.error) throw new Error(/invalid login|invalid credentials/i.test(r.error.message) ? 'Username or password is incorrect.' : errMsg(r.error));
+      try { localStorage.setItem('lbps_last', u); } catch (e) {}
       await cloudBoot(r.data.user);
     } catch (e) { S.user = null; S.err = errMsg(e); }
     S.busy = false; render();
   };
-  App.logout = async () => { try { localStorage.removeItem(LOCKK); } catch (e) {} try { await sb.auth.signOut(); } catch (e) {} S.user = null; S.lu = ''; db = emptyDb(); settingsSnap = ''; render(); };
+  App.logout = async () => { try { await sb.auth.signOut(); } catch (e) {} S.user = null; S.lu = lastLogin(); db = emptyDb(); settingsSnap = ''; render(); };
+  App.switchAcct = App.logout;
   App.pushCheck = async () => {
     if (!pushOK() || !S.user) return;
     try {
@@ -1945,7 +1948,7 @@ function loginView() {
   return `<div class="login-wrap"><form class="login" onsubmit="event.preventDefault();App.login()">
     <div class="login-top"><span class="login-logo"><img src="${logoSrc()}" alt="${esc(db.school.name)} logo"></span><h1>${esc(db.school.name)}</h1><p>${esc(db.school.address)}</p></div>
     <div class="login-body">
-      <label for="lu">Username (students: your Student ID)</label><input id="lu" autocomplete="username" autocapitalize="none" value="${esc(S.lu || '')}">
+      <label for="lu">Username (students: your Student ID)</label><input id="lu" autocomplete="username" autocapitalize="none" value="${esc(S.lu || lastLogin())}">
       <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password">
       ${S.err ? `<p style="color:var(--bad);margin:10px 0 0">${esc(S.err)}</p>` : ''}
       <button class="btn primary" style="width:100%;margin-top:16px;padding:11px" type="submit"${S.busy || S.booting ? ' disabled' : ''}>${S.booting ? 'Loading...' : S.busy ? 'Signing in...' : 'Sign in'}</button>
@@ -1978,8 +1981,8 @@ const ico = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS
 function tile(page, label, icon) { return `<button class="tile" onclick="App.go('${page}')"><span class="ti">${ico(icon)}</span>${esc(label)}</button>`; }
 function round(page, label, icon, sub) { return `<button onclick="App.go('${page}')"><span class="rc">${ico(icon)}</span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
 const TILES = {
-  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['docs','Results and documents','doc'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
-  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['docs','Results and documents','doc'], ['notices','Notices','bell'], ['dash','Overview','chart']],
+  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
+  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
   student: [['hw','Homework','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
 };
 TILES.principal = TILES.admin;
@@ -1996,12 +1999,12 @@ function lockScreen() {
   return new Promise(resolve => {
     if ($('#lock')) return resolve(false);
     const el = document.createElement('div'); el.id = 'lock';
-    el.innerHTML = '<div class="box"><img src="icons/icon-192.png" alt=""><h2>Lord Buddha Public School</h2><p style="margin:0;opacity:.85">The app is locked.</p><p id="lock_msg" class="small" style="min-height:20px;margin:10px 0 0;opacity:.9"></p><button class="btn primary" id="lock_go" style="background:#c9a227;color:var(--deep);border:0">Unlock with face or fingerprint</button><button class="btn" id="lock_pw" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Use password instead</button></div>';
+    el.innerHTML = '<div class="box"><img src="icons/icon-192.png" alt=""><h2>Lord Buddha Public School</h2><p style="margin:0;opacity:.85">The app is locked.</p><p id="lock_msg" class="small" style="min-height:20px;margin:10px 0 0;opacity:.9"></p><button class="btn primary" id="lock_go" style="background:#c9a227;color:var(--deep);border:0">Unlock with face or fingerprint</button><button class="btn" id="lock_pw" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Sign in as a different user</button></div>';
     document.body.appendChild(el);
     const done = v => { el.remove(); resolve(v); };
     const go = async () => { $('#lock_msg').textContent = ''; try { if (await lockVerify()) return done(true); } catch (e) {} const m = $('#lock_msg'); if (m) m.textContent = 'Could not verify. Please try again.'; };
     $('#lock_go').onclick = go;
-    $('#lock_pw').onclick = () => { try { localStorage.removeItem(LOCKK); } catch (e) {} done(false); };
+    $('#lock_pw').onclick = () => done(false);
     go();
   });
 }
@@ -2023,7 +2026,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { S.hiddenAt = Date.now(); return; }
   if (!CLOUD || !S.user || S.locked || !lockInfo() || !S.hiddenAt || Date.now() - S.hiddenAt < 120000) return;
   S.locked = true; const ok = await lockScreen(); S.locked = false;
-  if (!ok) App.logout();
+  if (!ok) App.switchAcct();
 });
 const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; };
 const pushOK = () => CLOUD && !!CFG.vapidPublicKey && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -2086,14 +2089,14 @@ function bottomBar() {
   return `<nav class="bottombar" aria-label="Quick menu">${items.map(i => `<button class="${S.page === i[0] ? 'on' : ''}" onclick="App.go('${i[0]}')">${ico(i[2])}${i[1]}</button>`).join('')}<button onclick="App.logout()">${ico('logout')}Logout</button></nav>`;
 }
 const NAV = {
-  admin: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['docs', 'Results and documents'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
+  admin: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
   principal: null,
-  teacher: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['docs', 'Results and documents'], ['notices', 'Notices'], ['profile', 'My account']],
+  teacher: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
   student: [['home', 'Home'], ['hw', 'Homework'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
 };
 NAV.principal = NAV.admin;
 function shell() {
-  const u = S.user, pages = {dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
+  const u = S.user, pages = {dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
   if (!NAV[u.role].some(n => n[0] === S.page)) S.page = 'home';
   return `<header class="top"><span class="brand"><span class="logo-badge"><img src="${logoSrc()}" alt=""></span><span class="brand-name">${esc(db.school.name)}</span></span>
     <span class="who"><span class="nm">${esc(u.name)}</span><span class="role">${esc(u.role)}</span>${deferredInstall ? '<button id="installBtn" class="btn sm" onclick="App.install()">Install app</button>' : ''}<button class="btn sm" onclick="App.logout()">Sign out</button></span></header>
@@ -2318,6 +2321,42 @@ function docsPage() {
       <td class="act"><button class="btn sm" ${r.complete ? '' : 'disabled'} onclick="App.dlMarksheet('${s.id}','${ex.id}')">Marksheet</button><button class="btn sm" onclick="App.dlAdmit('${s.id}','${ex.id}')">Admit card</button></td></tr>`; }).join('') : '<tr><td colspan="8" class="empty">This class has no students yet.</td></tr>'}
     </tbody></table></div></div>
   ${anyMarks ? `<div class="card"><h3 style="margin-bottom:12px">Class ${esc(S.cls)}: average marks by subject</h3>${bars(avgs)}</div>` : ''}`;
+}
+
+function reportsPage() {
+  if (!db.exams.length) return '<div class="card">No exams have been created yet.</div>';
+  const epick = examPicker(), ex = db.exams.find(e => e.id === S.exam);
+  const cpick = classPicker(), studs = db.students.filter(s => s.cls === S.cls);
+  const ready = studs.filter(s => calc(ex.id, s.id).complete).length;
+  const avgs = exSubs(ex).map(sub => { const v = studs.map(s => (calc(ex.id, s.id).rows.find(x => x.sub === sub) || {}).mark).filter(m => m !== null && m !== undefined); return {label:sub, value:v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, max:subMax(ex, sub), text:v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '-'}; });
+  const anyMarks = avgs.some(a => a.text !== '-');
+  return `<div class="head"><h2>Report cards</h2><div class="tools">${epick}${cpick}</div></div>
+  <div class="card"><p class="small muted" style="margin:0 0 10px">A report card is made only when all marks of the student are entered for this exam. Ready now: ${ready} of ${studs.length}.</p>
+    <div class="tools" style="margin-bottom:10px">
+      <button class="btn primary" onclick="App.dlClassMarksheets()">Download all report cards (PDF)</button>
+      <button class="btn" onclick="App.exportResults()">Export results (CSV)</button></div>
+    <div class="tw"><table><thead><tr><th>Roll</th><th>Student</th><th class="num">Total</th><th class="num">%</th><th>Grade</th><th>Result</th><th class="num">Rank</th><th></th></tr></thead><tbody>
+    ${studs.length ? studs.map(s => { const r = calc(ex.id, s.id), rk = rankOf(ex.id, s);
+      return `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b></td><td class="num">${r.entered ? r.total + '/' + r.max : '-'}</td><td class="num">${r.complete ? r.pct.toFixed(1) : '-'}</td><td>${r.complete ? r.grade : '-'}</td><td><span class="badge ${r.result === 'Pass' ? 'b-ok' : r.result === 'Fail' ? 'b-bad' : 'b-mute'}">${r.result}</span></td><td class="num">${rk || '-'}</td>
+      <td class="act"><button class="btn sm primary" ${r.complete ? '' : 'disabled'} onclick="App.dlMarksheet('${s.id}','${ex.id}')">Report card</button></td></tr>`; }).join('') : '<tr><td colspan="8" class="empty">This class has no students yet.</td></tr>'}
+    </tbody></table></div></div>
+  ${anyMarks ? `<div class="card"><h3 style="margin-bottom:12px">Class ${esc(S.cls)}: average marks by subject</h3>${bars(avgs)}</div>` : ''}`;
+}
+
+function admitsPage() {
+  if (!db.exams.length) return '<div class="card">No exams have been created yet.</div>';
+  const epick = examPicker(), ex = db.exams.find(e => e.id === S.exam);
+  const cpick = classPicker(), studs = db.students.filter(s => s.cls === S.cls);
+  const ad = (ex.subj || {}).__admit || {};
+  const timing = (ad.from || ad.to) ? esc(ad.from || '-') + ' to ' + esc(ad.to || '-') : 'not set';
+  return `<div class="head"><h2>Admit cards</h2><div class="tools">${epick}${cpick}</div></div>
+  <div class="card"><p class="small muted" style="margin:0 0 10px"><b>${esc(ex.name)}</b> &middot; Exam centre: ${esc(ad.centre || 'not set')} &middot; Exam time: ${timing}</p>
+    <div class="tools" style="margin-bottom:10px">
+      <button class="btn primary" onclick="App.dlClassAdmits()">Download all admit cards (PDF)</button>
+      <button class="btn" onclick="App.editExam()">Edit admit card details</button></div>
+    <div class="tw"><table><thead><tr><th>Roll</th><th>Student</th><th>Guardian</th><th></th></tr></thead><tbody>
+    ${studs.length ? studs.map(s => `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.guardian || '-')}</td><td class="act"><button class="btn sm primary" onclick="App.dlAdmit('${s.id}','${ex.id}')">Admit card</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">This class has no students yet.</td></tr>'}
+    </tbody></table></div></div>`;
 }
 
 function feesPage() {
