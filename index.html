@@ -931,54 +931,59 @@ function pdfAdmit(doc, st, ex, oy) {
   const MR = rgb(th.royal), GD = rgb(th.gold), CR = [253, 246, 236], GR = [107, 91, 79], LN = [224, 207, 169];
   const ad = (ex.subj || {}).__admit || {}, dates = ad.dates || {};
   const cls = String(st.cls || ''), dash = cls.lastIndexOf('-'), klass = dash > 0 ? cls.slice(0, dash) : cls, sec = dash > 0 ? cls.slice(dash + 1) : '';
-  const cell = (x, y, w, h, t, bold, fill) => { if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); } doc.setDrawColor(...LN); doc.setLineWidth(0.2); doc.rect(x, y, w, h); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(9); doc.setTextColor(bold ? 74 : 30, bold ? 44 : 30, bold ? 42 : 30); doc.text(String(t ?? ''), x + 2, y + h / 2 + 1.3); };
+  const cell = (x, y, w, h, t, bold, fill, fs) => { if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); } doc.setDrawColor(...LN); doc.setLineWidth(0.2); doc.rect(x, y, w, h); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(fs || 11); doc.setTextColor(bold ? 74 : 30, bold ? 44 : 30, bold ? 42 : 30); doc.text(String(t ?? ''), x + 2, y + h / 2 + 1.8); };
   doc.setDrawColor(...MR); doc.setLineWidth(0.8); doc.rect(8, 8, 194, 281);
   doc.setLineWidth(0.2); doc.rect(10, 10, 190, 277);
-  pdfLogo(doc, 14, 13, 22);
+  pdfLogo(doc, 14, 13, 25);
   doc.setDrawColor(...MR); doc.setLineWidth(0.3); doc.rect(170, 13, 22, 26);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...GR);
   if (st.photo) { try { doc.addImage(st.photo, 'JPEG', 170.5, 13.5, 21, 25); } catch (e) { doc.text('PHOTO', 181, 27, {align:'center'}); } } else doc.text('PHOTO', 181, 27, {align:'center'});
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...MR); doc.text(sc.name.toUpperCase(), W / 2, 21, {align:'center'});
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GR); doc.text(sc.address || '', W / 2, 27, {align:'center'});
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...GD); doc.text('ADMIT CARD', W / 2, 36, {align:'center'});
-  doc.setFont('helvetica', 'italic'); doc.setFontSize(9.5); doc.setTextColor(...GR); doc.text(ex.name + '  |  Session: ' + sc.session, W / 2, 42, {align:'center'});
-  doc.setDrawColor(...MR); doc.setLineWidth(0.5); doc.line(20, 46, 190, 46);
-  const h8 = 8, y0 = 50;
-  cell(20, y0, 26, h8, 'Student Name', true, CR); cell(46, y0, 52, h8, st.name);
-  cell(98, y0, 18, h8, 'Class', true, CR); cell(116, y0, 14, h8, klass);
-  cell(130, y0, 16, h8, 'Section', true, CR); cell(146, y0, 20, h8, sec);
-  cell(20, y0 + h8, 26, h8, "Father's Name", true, CR); cell(46, y0 + h8, 52, h8, st.guardian || '-');
-  cell(98, y0 + h8, 18, h8, 'Roll No.', true, CR); cell(116, y0 + h8, 50, h8, st.roll);
-  cell(20, y0 + 2 * h8, 26, h8, 'Exam Centre', true, CR); cell(46, y0 + 2 * h8, 120, h8, ad.centre || sc.name);
-  let y = y0 + 3 * h8 + 4;
-  doc.setFillColor(...MR); doc.rect(20, y, 170, 7, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(255);
-  doc.text('EXAMINATION SCHEDULE', W / 2, y + 4.8, {align:'center'});
-  y += 7;
-  const cols = [['No.', 12], ['Subject', 60], ['Date', 34], ['Day', 30], ["Invigilator's Signature", 34]];
-  let x = 20; cols.forEach(c => { cell(x, y, c[1], 8, c[0], true, CR); x += c[1]; });
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...MR); doc.text(sc.name.toUpperCase(), W / 2, 22, {align:'center'});
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...GR); doc.text(sc.address || '', W / 2, 28, {align:'center'});
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...GD); doc.text('ADMIT CARD', W / 2, 38, {align:'center'});
+  doc.setFont('helvetica', 'italic'); doc.setFontSize(11); doc.setTextColor(...GR); doc.text(ex.name + '  |  Session: ' + sc.session, W / 2, 45, {align:'center'});
+  doc.setDrawColor(...MR); doc.setLineWidth(0.5); doc.line(20, 49, 190, 49);
+  const h8 = 9.5, y0 = 53;
+  cell(20, y0, 28, h8, 'Student Name', true, CR, 10); cell(48, y0, 54, h8, st.name, false, null, 12);
+  cell(102, y0, 18, h8, 'Class', true, CR, 10); cell(120, y0, 14, h8, klass, false, null, 12);
+  cell(134, y0, 18, h8, 'Section', true, CR, 10); cell(152, y0, 38, h8, sec, false, null, 12);
+  cell(20, y0 + h8, 28, h8, "Father's Name", true, CR, 10); cell(48, y0 + h8, 54, h8, st.guardian || '-', false, null, 12);
+  cell(102, y0 + h8, 18, h8, 'Roll No.', true, CR, 10); cell(120, y0 + h8, 70, h8, st.roll, false, null, 12);
+  cell(20, y0 + 2 * h8, 28, h8, 'Exam Centre', true, CR, 10); cell(48, y0 + 2 * h8, 142, h8, ad.centre || sc.name, false, null, 12);
+  let y = y0 + 3 * h8 + 5;
+  doc.setFillColor(...MR); doc.rect(20, y, 170, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(255);
+  doc.text('EXAMINATION SCHEDULE', W / 2, y + 5.5, {align:'center'});
   y += 8;
+  const cols = [['No.', 14], ['Subject', 62], ['Date', 34], ['Day', 30], ["Invigilator's Signature", 30]];
+  let x = 20; cols.forEach(c => { cell(x, y, c[1], 9, c[0], true, CR, 10); x += c[1]; });
+  y += 9;
   const subs = exSubs(ex), days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const rh = Math.min(9, Math.max(6.5, 96 / Math.max(1, subs.length)));
+  const rules = String(ad.rules ?? DEF_RULES).split('\n').map(x => x.trim()).filter(Boolean);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  const wrapped = rules.map((line, i) => doc.splitTextToSize((i + 1) + '. ' + line, 164));
+  const nLines = wrapped.reduce((a, l) => a + l.length, 0);
+  const sigY = 262;
+  const below = 32 + nLines * 5.2;
+  const rh = Math.max(8, Math.min(18, (sigY - 14 - y - below) / Math.max(1, subs.length)));
+  const fs = rh >= 13 ? 12 : 11;
   subs.forEach((sub, i) => {
     const iso = dates[sub] || examDate(ex, i), d = new Date(iso + 'T00:00:00');
     const vals = [i + 1, sub, fmtDate(iso), days[d.getDay()], ''];
-    let xx = 20; cols.forEach((c, k) => { cell(xx, y, c[1], rh, vals[k], false, i % 2 ? [248, 243, 232] : null); xx += c[1]; });
+    let xx = 20; cols.forEach((c, k) => { cell(xx, y, c[1], rh, vals[k], false, i % 2 ? [248, 243, 232] : null, fs); xx += c[1]; });
     y += rh;
   });
   y += 6;
-  doc.setFillColor(...CR); doc.rect(20, y, 170, 8, 'F'); doc.setDrawColor(...LN); doc.rect(20, y, 170, 8);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...MR);
-  doc.text('Exam Timing:  ' + (ad.from || '-') + '  to  ' + (ad.to || '-'), W / 2, y + 5.5, {align:'center'});
-  y += 14;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(...MR); doc.text('Examination Rules:', 20, y);
-  y += 4.5;
-  const rules = String(ad.rules ?? DEF_RULES).split('\n').map(x => x.trim()).filter(Boolean);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(40);
-  rules.forEach((line, i) => { const lines = doc.splitTextToSize((i + 1) + '. ' + line, 164); lines.forEach(t => { y += 4; doc.text(t, 22, y); }); });
-  const sigY = 262;
+  doc.setFillColor(...CR); doc.rect(20, y, 170, 11, 'F'); doc.setDrawColor(...LN); doc.rect(20, y, 170, 11);
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(...MR);
+  doc.text('Exam Timing:  ' + (ad.from || '-') + '  to  ' + (ad.to || '-'), W / 2, y + 7.2, {align:'center'});
+  y += 17;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...MR); doc.text('Examination Rules:', 20, y);
+  y += 6;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(40);
+  wrapped.forEach(lines => lines.forEach(t => { doc.text(t, 22, y); y += 5.2; }));
   doc.setDrawColor(60); doc.setLineWidth(0.3);
-  [[22, 64, "Student's Signature"], [83, 125, "Invigilator's Signature"], [144, 186, 'Principal']].forEach(sg => { doc.line(sg[0], sigY, sg[1], sigY); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(60); doc.text(sg[2], (sg[0] + sg[1]) / 2, sigY + 5, {align:'center'}); });
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(130); doc.text('Issued on ' + fmtDate(today()), 20, 284);
+  [[22, 64, "Student's Signature"], [83, 125, "Invigilator's Signature"], [144, 186, 'Principal']].forEach(sg => { doc.line(sg[0], sigY, sg[1], sigY); doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(60); doc.text(sg[2], (sg[0] + sg[1]) / 2, sigY + 5, {align:'center'}); });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(130); doc.text('Issued on ' + fmtDate(today()), 20, 284);
 }
 function pdfReceipt(p) {
   const doc = getPDF({unit:'mm', format:'a5'}); if (!doc) return;
@@ -1377,6 +1382,26 @@ App.dlClassAdmits = () => {
   const doc = getPDF(); if (!doc) return;
   list.forEach((s, i) => { if (i) doc.addPage(); pdfAdmit(doc, s, ex, 0); });
   doc.save('AdmitCards_' + S.cls + '_' + safeName(ex.name) + '.pdf');
+};
+function classOrder(list) {
+  const pos = c => { const i = db.classes.indexOf(c); return i < 0 ? 9999 : i; };
+  return list.slice().sort((a, b) => pos(a.cls) - pos(b.cls) || String(a.cls).localeCompare(String(b.cls)) || String(a.roll).localeCompare(String(b.roll), undefined, {numeric:true}));
+}
+App.dlAllAdmits = () => {
+  const ex = db.exams.find(e => e.id === S.exam); if (!ex) return toast('Create an exam first.');
+  const list = classOrder(db.students);
+  if (!list.length) return toast('There are no students yet.');
+  const doc = getPDF(); if (!doc) return;
+  list.forEach((s, i) => { if (i) doc.addPage(); pdfAdmit(doc, s, ex, 0); });
+  doc.save('AdmitCards_All_Classes_' + safeName(ex.name) + '.pdf');
+};
+App.dlAllMarksheets = () => {
+  const ex = db.exams.find(e => e.id === S.exam); if (!ex) return toast('Create an exam first.');
+  const list = classOrder(db.students.filter(s => calc(ex.id, s.id).complete));
+  if (!list.length) return toast('No student has complete marks yet.');
+  const doc = getPDF(); if (!doc) return;
+  list.forEach((s, i) => { if (i) doc.addPage(); pdfReport(doc, s, ex); });
+  doc.save('ReportCards_All_Classes_' + safeName(ex.name) + '.pdf');
 };
 App.exportResults = () => {
   const ex = db.exams.find(e => e.id === S.exam);
@@ -2333,7 +2358,8 @@ function reportsPage() {
   return `<div class="head"><h2>Report cards</h2><div class="tools">${epick}${cpick}</div></div>
   <div class="card"><p class="small muted" style="margin:0 0 10px">A report card is made only when all marks of the student are entered for this exam. Ready now: ${ready} of ${studs.length}.</p>
     <div class="tools" style="margin-bottom:10px">
-      <button class="btn primary" onclick="App.dlClassMarksheets()">Download all report cards (PDF)</button>
+      <button class="btn primary" onclick="App.dlAllMarksheets()">Download all report cards, all classes (one PDF)</button>
+      <button class="btn" onclick="App.dlClassMarksheets()">Download this class only</button>
       <button class="btn" onclick="App.exportResults()">Export results (CSV)</button></div>
     <div class="tw"><table><thead><tr><th>Roll</th><th>Student</th><th class="num">Total</th><th class="num">%</th><th>Grade</th><th>Result</th><th class="num">Rank</th><th></th></tr></thead><tbody>
     ${studs.length ? studs.map(s => { const r = calc(ex.id, s.id), rk = rankOf(ex.id, s);
@@ -2352,7 +2378,8 @@ function admitsPage() {
   return `<div class="head"><h2>Admit cards</h2><div class="tools">${epick}${cpick}</div></div>
   <div class="card"><p class="small muted" style="margin:0 0 10px"><b>${esc(ex.name)}</b> &middot; Exam centre: ${esc(ad.centre || 'not set')} &middot; Exam time: ${timing}</p>
     <div class="tools" style="margin-bottom:10px">
-      <button class="btn primary" onclick="App.dlClassAdmits()">Download all admit cards (PDF)</button>
+      <button class="btn primary" onclick="App.dlAllAdmits()">Download all admit cards, all classes (one PDF)</button>
+      <button class="btn" onclick="App.dlClassAdmits()">Download this class only</button>
       <button class="btn" onclick="App.editExam()">Edit admit card details</button></div>
     <div class="tw"><table><thead><tr><th>Roll</th><th>Student</th><th>Guardian</th><th></th></tr></thead><tbody>
     ${studs.length ? studs.map(s => `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.guardian || '-')}</td><td class="act"><button class="btn sm primary" onclick="App.dlAdmit('${s.id}','${ex.id}')">Admit card</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">This class has no students yet.</td></tr>'}
