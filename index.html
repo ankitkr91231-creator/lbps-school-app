@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LBPS School">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
 <style>
 :root{
@@ -931,7 +931,7 @@ function pdfAdmit(doc, st, ex, oy) {
   const MR = rgb(th.royal), GD = rgb(th.gold), CR = [253, 246, 236], GR = [107, 91, 79], LN = [224, 207, 169];
   const ad = (ex.subj || {}).__admit || {}, dates = ad.dates || {};
   const cls = String(st.cls || ''), dash = cls.lastIndexOf('-'), klass = dash > 0 ? cls.slice(0, dash) : cls, sec = dash > 0 ? cls.slice(dash + 1) : '';
-  const cell = (x, y, w, h, t, bold, fill, fs) => { if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); } doc.setDrawColor(...LN); doc.setLineWidth(0.2); doc.rect(x, y, w, h); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(fs || 11); doc.setTextColor(bold ? 74 : 30, bold ? 44 : 30, bold ? 42 : 30); doc.text(String(t ?? ''), x + 2, y + h / 2 + 1.8); };
+  const cell = (x, y, w, h, t, bold, fill, fs) => { if (fill) { doc.setFillColor(...fill); doc.rect(x, y, w, h, 'F'); } doc.setDrawColor(...LN); doc.setLineWidth(0.2); doc.rect(x, y, w, h); doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(fs || 11); doc.setTextColor(bold ? 74 : 30, bold ? 44 : 30, bold ? 42 : 30); const lines = doc.splitTextToSize(String(t ?? ''), w - 3); if (lines.length > 1) { const lh = (fs || 11) * 0.42; let ty = y + h / 2 - (lines.length - 1) * lh / 2 + (fs || 11) * 0.14; lines.forEach(l => { doc.text(l, x + 2, ty); ty += lh; }); } else doc.text(lines[0] ?? '', x + 2, y + h / 2 + 1.8); };
   doc.setDrawColor(...MR); doc.setLineWidth(0.8); doc.rect(8, 8, 194, 281);
   doc.setLineWidth(0.2); doc.rect(10, 10, 190, 277);
   pdfLogo(doc, 14, 13, 25);
@@ -945,10 +945,10 @@ function pdfAdmit(doc, st, ex, oy) {
   doc.setDrawColor(...MR); doc.setLineWidth(0.5); doc.line(20, 49, 190, 49);
   const h8 = 9.5, y0 = 53;
   cell(20, y0, 28, h8, 'Student Name', true, CR, 10); cell(48, y0, 54, h8, st.name, false, null, 12);
-  cell(102, y0, 18, h8, 'Class', true, CR, 10); cell(120, y0, 14, h8, klass, false, null, 12);
-  cell(134, y0, 18, h8, 'Section', true, CR, 10); cell(152, y0, 38, h8, sec, false, null, 12);
+  cell(102, y0, 16, h8, 'Class', true, CR, 10); cell(118, y0, 22, h8, klass, false, null, 12);
+  cell(140, y0, 18, h8, 'Section', true, CR, 10); cell(158, y0, 32, h8, sec, false, null, 12);
   cell(20, y0 + h8, 28, h8, "Father's Name", true, CR, 10); cell(48, y0 + h8, 54, h8, st.guardian || '-', false, null, 12);
-  cell(102, y0 + h8, 18, h8, 'Roll No.', true, CR, 10); cell(120, y0 + h8, 70, h8, st.roll, false, null, 12);
+  cell(102, y0 + h8, 16, h8, 'Roll No.', true, CR, 10); cell(118, y0 + h8, 72, h8, st.roll, false, null, 12);
   cell(20, y0 + 2 * h8, 28, h8, 'Exam Centre', true, CR, 10); cell(48, y0 + 2 * h8, 142, h8, ad.centre || sc.name, false, null, 12);
   let y = y0 + 3 * h8 + 5;
   doc.setFillColor(...MR); doc.rect(20, y, 170, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(255);
@@ -1012,6 +1012,51 @@ App.setLang = l => {
   try { store && store.setItem('lbps_lang', l); } catch (e) {}
   closeModal(); render();
 };
+/* photo background: finds the background colour from the edges of the picture and removes the background pixels that touch the edge. Works best when the student stands in front of a plain wall. */
+function photoKeep(d, w, h, tol) {
+  const n = w * h, bgR = [], bgG = [], bgB = [];
+  const pick = (x, y) => { const i = (y * w + x) * 4; bgR.push(d[i]); bgG.push(d[i + 1]); bgB.push(d[i + 2]); };
+  for (let x = 0; x < w; x++) { pick(x, 0); pick(x, h - 1); }
+  for (let y = 0; y < h; y++) { pick(0, y); pick(w - 1, y); }
+  const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const R = med(bgR), G = med(bgG), B = med(bgB);
+  const near = i => { const dr = d[i * 4] - R, dg = d[i * 4 + 1] - G, db = d[i * 4 + 2] - B; return dr * dr + dg * dg + db * db <= tol * tol; };
+  const bg = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0;
+  const seed = i => { if (!bg[i] && near(i)) { bg[i] = 1; q[qt++] = i; } };
+  for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
+  for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+  while (qh < qt) {
+    const i = q[qh++], x = i % w, y = (i - x) / w;
+    if (x > 0) seed(i - 1); if (x < w - 1) seed(i + 1);
+    if (y > 0) seed(i - w); if (y < h - 1) seed(i + w);
+  }
+  const keep = new Uint8Array(n); for (let i = 0; i < n; i++) keep[i] = bg[i] ? 0 : 1;
+  return keep;
+}
+const PHOTO_BG = [['orig', 'Original'], ['white', 'White'], ['sky', 'Sky blue'], ['grey', 'Light grey'], ['maroon', 'Maroon'], ['gold', 'Gold']];
+const PHOTO_BGC = {white:'#ffffff', sky:'#bfe3ff', grey:'#d9d9d9', maroon:'#7a0f1e', gold:'#e9c46a'};
+function bgTools() {
+  if (!S.photoRaw) return '';
+  return `<div class="small muted" style="margin:0 0 6px">Background: pick a colour. The student stays and the background is replaced.</div><div class="tools" style="flex-wrap:wrap;margin-bottom:12px">${PHOTO_BG.map(([k, l]) => `<button type="button" class="btn sm ${(S.photoBg || 'orig') === k ? 'primary' : ''}" onclick="App.photoBg('${k}')">${l}</button>`).join('')}</div>`;
+}
+App.photoBg = k => {
+  if (!S.photoRaw) return;
+  S.photoBg = k === 'orig' ? '' : k;
+  const show = url => { S.tmpPhoto = url; const pv = $('#f_photo_pv'); if (pv) pv.innerHTML = `<img class="avatar ph" src="${url}" alt="Photo preview">`; const t = $('#f_bg_tools'); if (t) t.innerHTML = bgTools(); };
+  if (!S.photoBg) return show(S.photoRaw);
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 200, 200);
+    const src = g.getImageData(0, 0, 200, 200), keep = photoKeep(src.data, 200, 200, 55);
+    const cut = g.createImageData(200, 200);
+    for (let i = 0; i < keep.length; i++) { cut.data[i * 4] = src.data[i * 4]; cut.data[i * 4 + 1] = src.data[i * 4 + 1]; cut.data[i * 4 + 2] = src.data[i * 4 + 2]; cut.data[i * 4 + 3] = keep[i] ? 255 : 0; }
+    const fg = document.createElement('canvas'); fg.width = fg.height = 200; fg.getContext('2d').putImageData(cut, 0, 0);
+    const out = document.createElement('canvas'); out.width = out.height = 200; const og = out.getContext('2d');
+    og.fillStyle = PHOTO_BGC[S.photoBg]; og.fillRect(0, 0, 200, 200); og.drawImage(fg, 0, 0);
+    show(out.toDataURL('image/jpeg', 0.9));
+  };
+  im.src = S.photoRaw;
+};
 App.pickPhoto = ev => {
   const f = ev.target.files[0]; if (!f) return;
   const r = new FileReader();
@@ -1020,7 +1065,7 @@ App.pickPhoto = ev => {
     im.onload = () => {
       const s = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 200;
       c.getContext('2d').drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 200, 200);
-      S.tmpPhoto = c.toDataURL('image/jpeg', 0.7); const pv = $('#f_photo_pv'); if (pv) pv.innerHTML = `<img class="avatar ph" src="${S.tmpPhoto}" alt="New photo">`;
+      S.photoRaw = c.toDataURL('image/jpeg', 0.9); S.photoBg = ''; S.tmpPhoto = S.photoRaw; const pv = $('#f_photo_pv'); if (pv) pv.innerHTML = `<img class="avatar ph" src="${S.tmpPhoto}" alt="New photo">`; const bt = $('#f_bg_tools'); if (bt) bt.innerHTML = bgTools();
     };
     im.onerror = () => toast('That file is not a picture.');
     im.src = r.result;
@@ -1028,7 +1073,7 @@ App.pickPhoto = ev => {
   r.readAsDataURL(f);
 };
 App.openLink = u => { window.location.href = u; };
-App.rmPhoto = () => { S.tmpPhoto = ''; const pv = $('#f_photo_pv'); if (pv) pv.innerHTML = '<div class="avatar">?</div>'; };
+App.rmPhoto = () => { S.tmpPhoto = ''; S.photoRaw = ''; S.photoBg = ''; const pv = $('#f_photo_pv'); if (pv) pv.innerHTML = '<div class="avatar">?</div>'; const bt = $('#f_bg_tools'); if (bt) bt.innerHTML = ''; };
 App.viewStudent = id => {
   const st = db.students.find(s => s.id === id); if (!st) return;
   const f = feeOf(st), ap = attPct(st.id), admin = mgmt();
@@ -1090,13 +1135,14 @@ App.logout = () => { S.user = null; render(); };
 
 /* students */
 function studentForm(s) {
-  s = s || {}; S.tmpPhoto = s.photo || '';
+  s = s || {}; S.tmpPhoto = s.photo || ''; S.photoRaw = ''; S.photoBg = '';
   const classes = mgmt() ? db.classes : myClasses();
   return `<h3>${s.id ? 'Edit student' : 'Add student'}</h3>
   <p class="small muted" style="margin:0 0 10px">${s.student_no ? 'Student ID: <b>' + esc(s.student_no) + '</b> (given by the system, used to sign in)' : 'A unique Student ID is given automatically when you save. The student uses it to sign in.'}</p>
   <div class="tools" style="margin-bottom:12px"><span id="f_photo_pv">${avatarHtml(s.photo ? s : null)}</span>
     <label class="btn" style="margin:0;color:var(--text);font-size:15px">Add / change photo<input type="file" accept="image/*" style="display:none" onchange="App.pickPhoto(event)"></label>
     <button type="button" class="btn sm" onclick="App.rmPhoto()">Remove photo</button></div>
+  <div id="f_bg_tools"></div>
   <div class="form-grid">
     <div><label for="f_roll">Roll number</label><input id="f_roll" value="${esc(s.roll)}"></div>
     <div><label for="f_name">Full name</label><input id="f_name" value="${esc(s.name)}"></div>
@@ -1649,7 +1695,7 @@ if (CLOUD) {
       try { const q = await sb.rpc('login_name', {ident:u}); const v = q.error ? null : (Array.isArray(q.data) ? (q.data[0] && q.data[0].login_name) : q.data); if (v) name = v; } catch (e) {}
       const r = await sb.auth.signInWithPassword({email:emailOf(name), password:p});
       if (r.error) throw new Error(/invalid login|invalid credentials/i.test(r.error.message) ? 'Username or password is incorrect.' : errMsg(r.error));
-      try { localStorage.setItem('lbps_last', u); } catch (e) {}
+      try { localStorage.setItem('lbps_last', u); localStorage.removeItem(LOCKK); } catch (e) {}
       await cloudBoot(r.data.user);
     } catch (e) { S.user = null; S.err = errMsg(e); }
     S.busy = false; render();
@@ -2024,7 +2070,7 @@ function lockScreen() {
   return new Promise(resolve => {
     if ($('#lock')) return resolve(false);
     const el = document.createElement('div'); el.id = 'lock';
-    el.innerHTML = '<div class="box"><img src="icons/icon-192.png" alt=""><h2>Lord Buddha Public School</h2><p style="margin:0;opacity:.85">The app is locked.</p><p id="lock_msg" class="small" style="min-height:20px;margin:10px 0 0;opacity:.9"></p><button class="btn primary" id="lock_go" style="background:#c9a227;color:var(--deep);border:0">Unlock with face or fingerprint</button><button class="btn" id="lock_pw" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Sign in as a different user</button></div>';
+    el.innerHTML = '<div class="box"><img src="icon-192.png" alt=""><h2>Lord Buddha Public School</h2><p style="margin:0;opacity:.85">The app is locked.</p><p id="lock_msg" class="small" style="min-height:20px;margin:10px 0 0;opacity:.9"></p><button class="btn primary" id="lock_go" style="background:#c9a227;color:var(--deep);border:0">Unlock with face or fingerprint</button><button class="btn" id="lock_pw" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)">Sign in with password</button></div>';
     document.body.appendChild(el);
     const done = v => { el.remove(); resolve(v); };
     const go = async () => { $('#lock_msg').textContent = ''; try { if (await lockVerify()) return done(true); } catch (e) {} const m = $('#lock_msg'); if (m) m.textContent = 'Could not verify. Please try again.'; };
