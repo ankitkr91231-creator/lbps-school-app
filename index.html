@@ -1082,7 +1082,7 @@ App.viewStudent = id => {
     <dt>Blood group</dt><dd>${esc(st.blood || '-')}</dd><dt>Admission no.</dt><dd>${esc(st.admno || '-')}</dd><dt>Phone</dt><dd>${esc(st.phone || '-')}</dd><dt>Address</dt><dd>${esc(st.address || '-')}</dd>
     <dt>Attendance</dt><dd>${ap === null ? '-' : ap + '%'}</dd>${admin ? `<dt>Fee</dt><dd>Monthly ${money(f.fee)}${f.hostel ? ' + hostel ' + money(f.hfee) : ''} &middot; Paid ${money(f.paid)} &middot; <b>Due ${money(f.due)}</b>${f.dueMonths.length ? ' (' + esc(f.dueMonths.map(m => m.short.slice(0, 3)).join(', ')) + ')' : ''}</dd>` : ''}</dl>
     <h3 style="margin:12px 0 6px;font-size:15px">Recent daily performance</h3>${perfChart(st.id, 7)}
-    <div class="foot"><button class="btn" onclick="closeModal()">Close</button>${admin && f.due > 0 ? `<button class="btn" onclick="App.remindWA('${st.id}')">WhatsApp reminder</button>` : ''}<button class="btn primary" onclick="App.editStudent('${st.id}')">Edit</button></div>`);
+    <div class="foot"><button class="btn" onclick="closeModal()">Close</button>${admin && f.due > 0 ? `<button class="btn" onclick="App.remindWA('${st.id}')">WhatsApp reminder</button>` : ''}<button class="btn" onclick="App.showBarcode('${st.id}')">Barcode</button><button class="btn primary" onclick="App.editStudent('${st.id}')">Edit</button></div>`);
 };
 App.remindWA = sid => { const st = db.students.find(s => s.id === sid); if (st) sendWA(st, reminderText(st)); };
 App.remindSMS = sid => { const st = db.students.find(s => s.id === sid); if (st) sendSMS(st, reminderText(st)); };
@@ -2057,8 +2057,8 @@ const ico = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS
 function tile(page, label, icon) { return `<button class="tile" onclick="App.go('${page}')"><span class="ti">${ico(icon)}</span>${esc(label)}</button>`; }
 function round(page, label, icon, sub) { return `<button onclick="App.go('${page}')"><span class="rc">${ico(icon)}</span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
 const TILES = {
-  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
-  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
+  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['scan','Scan student','card'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
+  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['scan','Scan student','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
   student: [['hw','Homework','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
 };
 TILES.principal = TILES.admin;
@@ -2165,14 +2165,14 @@ function bottomBar() {
   return `<nav class="bottombar" aria-label="Quick menu">${items.map(i => `<button class="${S.page === i[0] ? 'on' : ''}" onclick="App.go('${i[0]}')">${ico(i[2])}${i[1]}</button>`).join('')}<button onclick="App.logout()">${ico('logout')}Logout</button></nav>`;
 }
 const NAV = {
-  admin: [['home', 'Home'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
+  admin: [['home', 'Home'], ['scan', 'Scan student'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
   principal: null,
-  teacher: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
+  teacher: [['home', 'Home'], ['scan', 'Scan student'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
   student: [['home', 'Home'], ['hw', 'Homework'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
 };
 NAV.principal = NAV.admin;
 function shell() {
-  const u = S.user, pages = {activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
+  const u = S.user, pages = {scan:scanPage, activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
   if (!NAV[u.role].some(n => n[0] === S.page)) S.page = 'home';
   return `<header class="top"><span class="brand"><span class="logo-badge"><img src="${logoSrc()}" alt=""></span><span class="brand-name">${esc(db.school.name)}</span></span>
     <span class="who"><span class="nm">${esc(u.name)}</span><span class="role">${esc(u.role)}</span>${deferredInstall ? '<button id="installBtn" class="btn sm" onclick="App.install()">Install app</button>' : ''}<button class="btn sm" onclick="App.logout()">Sign out</button></span></header>
@@ -2613,6 +2613,86 @@ function activityPage() {
     ${rows.length ? rows.map(r => `<tr><td>${esc(new Date(r.at).toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'}))}</td><td><b>${esc(r.username)}</b></td><td>${esc(r.role || '')}</td><td>${esc(r.action)}</td><td>${esc(r.detail || '')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No activity yet.</td></tr>'}
     </tbody></table></div></div>`;
 }
+
+/* ---------- barcode: every student has a barcode (Student ID). Scan a card to see details and results. Fees are not shown. ---------- */
+let barLib = null, scanStream = null, scanTimer = null;
+function loadBarcodeLib() {
+  if (window.JsBarcode) return Promise.resolve();
+  if (!barLib) barLib = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js'; sc.onload = res; sc.onerror = () => { barLib = null; rej(new Error('barcode library')); }; document.head.appendChild(sc); });
+  return barLib;
+}
+function barSvg(code) { return `<svg class="barcode" data-code="${esc(code)}" style="max-width:100%;height:auto"></svg>`; }
+function drawBarcodes() { document.querySelectorAll('svg.barcode[data-code]').forEach(el => { if (el.dataset.drawn) return; try { window.JsBarcode(el, el.dataset.code, {format:'CODE128', displayValue:true, height:60, width:2, fontSize:16, margin:6}); el.dataset.drawn = '1'; } catch (e) {} }); }
+App.showBarcode = sid => {
+  const st = db.students.find(s => s.id === sid); if (!st || !st.student_no) return toast('This student has no Student ID yet.');
+  loadBarcodeLib().then(() => {
+    openModal(`<h3>Barcode: ${esc(st.name)}</h3><p class="small muted">Class ${esc(st.cls)} &middot; Roll ${esc(st.roll)}</p><div style="background:#fff;padding:10px;border-radius:8px">${barSvg(st.student_no)}</div>
+      <div class="foot"><button class="btn" onclick="closeModal()">Close</button><button class="btn primary" onclick="App.printBarcodes(['${st.id}'])">Print</button></div>`);
+    drawBarcodes();
+  }).catch(() => toast('Could not load the barcode. Check the internet connection and try again.'));
+};
+App.printBarcodes = ids => {
+  const list = ids.map(id => db.students.find(s => s.id === id)).filter(s => s && s.student_no);
+  if (!list.length) return toast('No barcode to print.');
+  loadBarcodeLib().then(() => {
+    const labels = list.map(s => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      window.JsBarcode(el, s.student_no, {format:'CODE128', displayValue:true, height:45, width:1.6, fontSize:12, margin:0});
+      return `<div class="lab"><div class="sch">${esc(db.school.name)}</div><div class="nm">${esc(s.name)}</div><div class="mt">Class ${esc(s.cls)} &middot; Roll ${esc(s.roll)}</div>${el.outerHTML}</div>`;
+    }).join('');
+    const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print the barcodes.');
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Barcodes</title><style>body{font-family:Arial,sans-serif;margin:8mm}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}.lab{border:1px dashed #999;padding:3mm;text-align:center;break-inside:avoid}.sch{font-weight:bold;font-size:10pt}.nm{font-size:11pt;font-weight:bold}.mt{font-size:9pt}svg{max-width:100%;height:auto}@media print{.noprint{display:none}}</style></head><body><div class="noprint"><button onclick="print()">Print</button></div><div class="grid">${labels}</div></body></html>`);
+    w.document.close();
+  }).catch(() => toast('Could not load the barcode. Check the internet connection and try again.'));
+};
+App.printClass = () => { const c = ($('#scan_cls') || {}).value; App.printBarcodes(db.students.filter(s => s.cls === c).map(s => s.id)); };
+
+function scanResult(st) {
+  const ap = attPct(st.id);
+  const rows = db.exams.map(ex => { const r = calc(ex.id, st.id); return `<tr><td>${esc(ex.name)}</td><td class="num">${r.entered ? r.total + '/' + r.max : '-'}</td><td class="num">${r.complete ? r.pct.toFixed(1) + '%' : '-'}</td><td>${r.complete ? esc(r.grade) : '-'}</td><td>${r.complete ? esc(r.result) : 'Not complete'}</td></tr>`; }).join('');
+  return `<div class="card"><div class="profile">${avatarHtml(st, 'big')}<div><h3 style="margin:0">${esc(st.name)}</h3><span class="muted small">Class ${esc(st.cls)} &middot; Roll ${esc(st.roll)} &middot; ID ${esc(st.student_no || '-')}</span></div></div>
+    <dl class="kv"><dt>Father / guardian</dt><dd>${esc(st.guardian || '-')}</dd><dt>Mother</dt><dd>${esc(st.mother || '-')}</dd><dt>Address</dt><dd>${esc(st.address || '-')}</dd><dt>Attendance</dt><dd>${ap === null ? '-' : ap + '%'}</dd></dl>
+    <h3 style="margin:12px 0 6px;font-size:15px">Results</h3>
+    <div class="tw"><table><thead><tr><th>Exam</th><th class="num">Marks</th><th class="num">%</th><th>Grade</th><th>Result</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty">No exams yet.</td></tr>'}</tbody></table></div>
+    <div class="foot"><button class="btn" onclick="App.scanClear()">Scan another</button></div></div>`;
+}
+function scanPage() {
+  const sr = S.scanSid ? db.students.find(s => s.id === S.scanSid) : null;
+  const cams = 'BarcodeDetector' in window;
+  return `<div class="head"><h2>Scan student card</h2></div>
+  <div class="card"><p class="small muted" style="margin:0 0 10px">Scan the barcode on the student's card, or type the Student ID and press Search. A barcode scanner plugged into the phone types the ID and presses Enter by itself.</p>
+    <div class="tools" style="margin-bottom:10px"><input id="scan_in" placeholder="Student ID, e.g. LBPS260001" style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter'){App.scanType()}"><button class="btn primary" onclick="App.scanType()">Search</button></div>
+    <div class="tools" style="margin-bottom:10px"><button class="btn" onclick="App.scanCamera()">${cams ? 'Scan with camera' : 'Camera scanning is not supported in this browser'}</button></div>
+    <div id="scan_cam" style="display:none;margin-bottom:12px"><video id="scan_vid" playsinline muted style="width:100%;max-width:420px;border-radius:10px;background:#000"></video><div style="margin-top:8px"><button class="btn sm" onclick="App.scanStop()">Stop camera</button></div></div>
+  </div>
+  ${sr ? scanResult(sr) : ''}
+  <div class="card"><h3 style="margin-bottom:8px">Print barcodes for a class</h3>
+    <div class="tools"><select id="scan_cls">${(mgmt() ? db.classes : myClasses()).map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn" onclick="App.printClass()">Print barcodes</button></div></div>`;
+}
+App.scanType = () => { const v = (($('#scan_in') || {}).value || '').trim(); if (v) App.scanFound(v); };
+App.scanFound = code => {
+  const c = String(code).trim().toUpperCase();
+  const st = db.students.find(s => String(s.student_no || '').toUpperCase() === c);
+  App.scanStop();
+  if (!st) return toast('No student has this ID.');
+  S.scanSid = st.id; logAct('scan student', st.name + ' ' + (st.student_no || ''));
+  render();
+};
+App.scanClear = () => { S.scanSid = ''; render(); };
+App.scanCamera = async () => {
+  if (!('BarcodeDetector' in window)) return toast('This browser cannot scan with the camera. Type the ID instead.');
+  try { scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}}); }
+  catch (e) { return toast('Camera permission was not allowed.'); }
+  const box = $('#scan_cam'), vid = $('#scan_vid'); if (!box || !vid) return App.scanStop();
+  box.style.display = 'block'; vid.srcObject = scanStream; await vid.play().catch(() => {});
+  const det = new BarcodeDetector({formats: ['code_128', 'qr_code']});
+  scanTimer = setInterval(async () => { if (vid.readyState < 2) return; try { const found = await det.detect(vid); if (found.length) App.scanFound(found[0].rawValue); } catch (e) {} }, 400);
+};
+App.scanStop = () => {
+  clearInterval(scanTimer); scanTimer = null;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  const box = $('#scan_cam'); if (box) box.style.display = 'none';
+};
 
 render();
 
