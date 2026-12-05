@@ -1679,7 +1679,7 @@ async function cloudCreateLogin(username, password) {
 const lastLogin = () => { try { return localStorage.getItem('lbps_last') || ''; } catch (e) { return ''; } };
 function loginCell(s) {
   const u = db.users.find(x => x.sid === s.id);
-  return u ? `<td><span class="badge b-ok">${esc(u.username)}</span> <button class="btn sm" onclick="App.showPw('${u.id}')">View password</button> <button class="btn sm" onclick="App.resetPw('${u.id}')">Reset password</button></td>`
+  return u ? `<td><span class="badge b-ok">${esc(u.username)}</span> ${isTop() ? `<button class="btn sm" onclick="App.showPw('${u.id}')">View password</button> ` : ''}<button class="btn sm" onclick="App.resetPw('${u.id}')">Reset password</button></td>`
            : `<td><button class="btn sm" onclick="App.makeLogin('${s.id}')">Create login</button></td>`;
 }
 
@@ -1753,18 +1753,23 @@ if (CLOUD) {
     <div class="card" style="margin:8px 0"><div class="small muted">Username</div><div style="font-size:18px"><b id="pw_u">${esc(u.username)}</b></div>
     <div class="small muted" style="margin-top:8px">Password</div>${pw ? `<div style="font-size:18px"><b id="pw_p" data-pw="${esc(pw)}">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</b></div>${when ? `<div class="small muted">Last changed: ${esc(String(when).slice(0, 10))}</div>` : ''}`
       : '<p class="muted" style="margin:4px 0">No password is recorded for this account yet. Tap Reset password to set a new one. It will then be recorded here.</p>'}</div>
-    <p class="small muted">Only the administrator and principal can see this. If the user changes their own password, the new password is recorded here too.</p>
+    <p class="small muted">Only the administrator can see this. The password is hidden and hides again after 10 seconds, or when you leave the app.</p>
     <div class="foot"><button class="btn" onclick="closeModal()">Close</button>${pw ? '<button class="btn" onclick="App.pwToggle()">Show / hide</button><button class="btn" onclick="App.pwCopy()">Copy username and password</button>' : ''}<button class="btn primary" onclick="closeModal();App.resetPw('${u.id}')">Reset password</button></div>`);
-  App.pwToggle = () => { const e = $('#pw_p'); if (!e) return; e.textContent = e.textContent.charAt(0) === '\u2022' ? e.dataset.pw : '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'; };
+  const PW_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+  let pwTimer = null;
+  const pwHide = () => { clearTimeout(pwTimer); pwTimer = null; const e = $('#pw_p'); if (e) e.textContent = PW_MASK; };
+  App.pwToggle = () => { const e = $('#pw_p'); if (!e) return; if (e.textContent.charAt(0) === '\u2022') { if (!isTop()) return; e.textContent = e.dataset.pw; clearTimeout(pwTimer); pwTimer = setTimeout(pwHide, 10000); } else pwHide(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pwHide(); });
   App.pwCopy = () => { const e = $('#pw_p'), t = 'Username: ' + $('#pw_u').textContent + '\nPassword: ' + e.dataset.pw; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied.'), () => toast('Could not copy. Show the password and write it down.')); };
   App.showPw = async id => {
     const u = db.users.find(x => x.id === id); if (!u) return;
-    if (u.role === 'admin' || (u.role === 'principal' && !isTop())) return toast('Only the administrator can see a principal password.');
+    if (!isTop()) return toast('Only the administrator can see passwords.');
     let row = null;
     if (!(await cloud(async () => { const r = await sb.from('password_vault').select('password, updated_at').eq('user_id', id); if (r.error) throw r.error; row = (r.data || [])[0] || null; }))) return;
     pwModal(u, row && row.password, row && row.updated_at);
   };
   App.exportLogins = async () => {
+    if (!isTop()) return toast('Only the administrator can download passwords.');
     let rows = [];
     if (!(await cloud(async () => { const r = await sb.from('password_vault').select('user_id, password'); if (r.error) throw r.error; rows = r.data || []; }))) return;
     const pw = {}; rows.forEach(r => { pw[r.user_id] = r.password; });
@@ -2052,7 +2057,7 @@ const ico = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS
 function tile(page, label, icon) { return `<button class="tile" onclick="App.go('${page}')"><span class="ti">${ico(icon)}</span>${esc(label)}</button>`; }
 function round(page, label, icon, sub) { return `<button onclick="App.go('${page}')"><span class="rc">${ico(icon)}</span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
 const TILES = {
-  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
+  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
   teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
   student: [['hw','Homework','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
 };
@@ -2160,14 +2165,14 @@ function bottomBar() {
   return `<nav class="bottombar" aria-label="Quick menu">${items.map(i => `<button class="${S.page === i[0] ? 'on' : ''}" onclick="App.go('${i[0]}')">${ico(i[2])}${i[1]}</button>`).join('')}<button onclick="App.logout()">${ico('logout')}Logout</button></nav>`;
 }
 const NAV = {
-  admin: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
+  admin: [['home', 'Home'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
   principal: null,
   teacher: [['home', 'Home'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
   student: [['home', 'Home'], ['hw', 'Homework'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
 };
 NAV.principal = NAV.admin;
 function shell() {
-  const u = S.user, pages = {dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
+  const u = S.user, pages = {activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
   if (!NAV[u.role].some(n => n[0] === S.page)) S.page = 'home';
   return `<header class="top"><span class="brand"><span class="logo-badge"><img src="${logoSrc()}" alt=""></span><span class="brand-name">${esc(db.school.name)}</span></span>
     <span class="who"><span class="nm">${esc(u.name)}</span><span class="role">${esc(u.role)}</span>${deferredInstall ? '<button id="installBtn" class="btn sm" onclick="App.install()">Install app</button>' : ''}<button class="btn sm" onclick="App.logout()">Sign out</button></span></header>
@@ -2568,6 +2573,47 @@ if (CLOUD) {
     S.booting = false; render();
   });
 }
+/* ---------- activity log: what people do in the app (admin and principal can see it) ---------- */
+function logAct(action, detail) {
+  if (!CLOUD || !sb || !S.user) return;
+  try { sb.rpc('log_activity', {act: String(action).slice(0, 60), det: String(detail || '').slice(0, 300)}).then(() => {}, () => {}); } catch (e) {}
+}
+{ const _go = App.go; App.go = p => { if (S.user) { const n = (NAV[S.user.role] || []).find(x => x[0] === p); logAct('open page', n ? n[1] : p); } _go(p); }; }
+{ const _cb = cloudBoot; cloudBoot = async u => { const r = await _cb(u); if (S.user) logAct('open app', S.user.role); return r; }; }
+{ const _lo = App.logout; App.logout = async () => { logAct('sign out', ''); return _lo(); }; }
+{ const _ss = App.saveStudent; App.saveStudent = async id => { const nm = (($('#f_name') || {}).value || '').trim(); const r = await _ss(id); logAct(id ? 'edit student' : 'add student', nm); return r; }; }
+{ const _sa = App.saveAtt; App.saveAtt = async () => { const r = await _sa(); logAct('save attendance', 'class ' + (S.cls || '')); return r; }; }
+{ const _pm = App.saveMarks; App.saveMarks = async () => { const ex = db.exams.find(e => e.id === S.exam); const r = await _pm(); logAct('save marks', (ex ? ex.name : '') + ', class ' + (S.cls || '')); return r; }; }
+{ const _hw = App.postHw; App.postHw = async () => { const r = await _hw(); logAct('post homework', 'class ' + (S.cls || '')); return r; }; }
+{ const _rp = App.doResetPw; App.doResetPw = async id => { const u = db.users.find(x => x.id === id); const r = await _rp(id); logAct('reset password', u ? u.username : ''); return r; }; }
+
+App.loadAct = async () => {
+  S.actBusy = true;
+  const r = await sb.from('activity_log').select('at, username, role, action, detail').order('at', {ascending: false}).limit(500);
+  S.actBusy = false;
+  if (r.error) toast('Could not load the activity log: ' + errMsg(r.error));
+  S.act = r.error ? [] : (r.data || []);
+  render();
+};
+App.refreshAct = () => { S.act = null; render(); };
+App.actFilter = (k, v) => { if (k === 'who') S.actWho = v; else S.actWhat = v; render(); };
+function activityPage() {
+  if (!CLOUD) return '<div class="card">The activity log works in online mode only.</div>';
+  if (!S.act) { if (!S.actBusy) App.loadAct(); return '<div class="card">Loading the activity log...</div>'; }
+  const who = S.actWho || '', what = S.actWhat || '';
+  const users = [...new Set(S.act.map(r => r.username))].sort();
+  const acts = [...new Set(S.act.map(r => r.action))].sort();
+  const rows = S.act.filter(r => (!who || r.username === who) && (!what || r.action === what));
+  return `<div class="head"><h2>Activity log</h2><div class="tools"><button class="btn" onclick="App.refreshAct()">Refresh</button></div></div>
+  <div class="card"><p class="small muted" style="margin:0 0 10px">Shows who opened which page and who saved attendance, marks, homework, students and passwords. Nobody can edit or delete these entries. The latest 500 entries are shown.</p>
+    <div class="tools" style="margin-bottom:10px">
+      <select onchange="App.actFilter('who', this.value)"><option value="">All users</option>${users.map(u => `<option value="${esc(u)}" ${u === who ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+      <select onchange="App.actFilter('what', this.value)"><option value="">All actions</option>${acts.map(a => `<option value="${esc(a)}" ${a === what ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></div>
+    <div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Role</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+    ${rows.length ? rows.map(r => `<tr><td>${esc(new Date(r.at).toLocaleString('en-IN', {dateStyle: 'medium', timeStyle: 'short'}))}</td><td><b>${esc(r.username)}</b></td><td>${esc(r.role || '')}</td><td>${esc(r.action)}</td><td>${esc(r.detail || '')}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No activity yet.</td></tr>'}
+    </tbody></table></div></div>`;
+}
+
 render();
 
 /* ---------- install as app + offline ---------- */
