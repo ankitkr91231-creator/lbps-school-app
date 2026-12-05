@@ -2123,7 +2123,7 @@ function homePage() {
     const st = db.students.find(x => x.id === u.sid); if (!st) return '<div class="card">Your student record was not found.</div>';
     const f = feeOf(st), ap = attPct(st.id);
     const withMarks = db.exams.filter(e => calc(e.id, st.id).entered), last = withMarks[withMarks.length - 1], r = last ? calc(last.id, st.id) : null;
-    banner = `${avatarHtml(st)}<div><h2>${esc(st.name)} (${esc(st.cls)})</h2><p><b>Father:</b> ${esc(st.guardian || '-')}<br><b>Mother:</b> ${esc(st.mother || '-')}<br><b>ID:</b> ${esc(st.student_no || '-')}</p></div>`;
+    banner = `${avatarHtml(st)}<div style="flex:1"><h2>${esc(st.name)} (${esc(st.cls)})</h2><p><b>Father:</b> ${esc(st.guardian || '-')}<br><b>Mother:</b> ${esc(st.mother || '-')}<br><b>ID:</b> ${esc(st.student_no || '-')}</p></div><div id="qr_me_home" style="background:#fff;padding:5px;border-radius:8px;width:86px;height:86px;flex:none"></div>`;
     rounds = round('dash', 'Attendance', 'clock', ap === null ? '-' : ap + '%') + round('mypay', 'Accounts', 'rupee', f.due > 0 ? 'Due ' + money(f.due) : 'No dues') + round('docs', 'Result', 'doc', r && r.complete ? r.pct.toFixed(1) + '% (' + r.grade + ')' : '-');
   } else {
     const studs = scopeStudents();
@@ -2141,7 +2141,7 @@ function profilePage() {
   let top, rows;
   if (u.role === 'student') {
     const st = db.students.find(x => x.id === u.sid); if (!st) return '<div class="card">Your student record was not found.</div>';
-    top = `<div class="pf-photo">${avatarHtml(st)}<h2>${esc(st.name)}</h2></div>`;
+    top = `<div class="pf-photo">${avatarHtml(st)}<h2>${esc(st.name)}</h2></div><div style="text-align:center;margin:6px 0 12px"><div id="qr_me" style="display:inline-block;background:#fff;padding:8px;border-radius:10px;width:150px;height:150px"></div><div class="small muted">Student QR &middot; ${esc(st.student_no || '')}</div></div>`;
     rows = row('Name', st.name) + row('Class', st.cls) + row('Roll No.', st.roll) + row('Student ID', st.student_no) + row('Admission No.', st.admno) + row('Phone', st.phone) + row("Father's Name", st.guardian) + row("Mother's Name", st.mother) + row('Date of Birth', fmtDate(st.dob)) + row('Gender', {M:'Male', F:'Female', O:'Other'}[st.gender]) + row('Blood Group', st.blood) + row('Address', st.address);
   } else {
     top = `<div class="pf-photo"><div class="avatar">${esc(initials(u.name))}</div><h2>${esc(u.name)}</h2></div>`;
@@ -2700,6 +2700,13 @@ App.scanStop = () => {
   const box = $('#scan_cam'); if (box) box.style.display = 'none';
 };
 
+function drawStudentQr() {
+  const u = S.user; if (!CLOUD || !u || u.role !== 'student') return;
+  const st = db.students.find(x => x.id === u.sid); if (!st || !st.student_no) return;
+  ['qr_me', 'qr_me_home'].forEach(id => { if (document.getElementById(id)) qrInto(id, st.student_no); });
+}
+const _render0 = render;
+render = function () { _render0(); drawStudentQr(); };
 render();
 
 /* ---------- install as app + offline ---------- */
