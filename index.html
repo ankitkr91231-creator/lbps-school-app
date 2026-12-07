@@ -112,7 +112,7 @@ td.num,th.num{text-align:right}
 .hw{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--card)}.hw p{margin:4px 0}.hwnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hwimg{max-width:100%;border-radius:8px;border:1px solid var(--line);margin:6px 0;display:block}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px 4px 2px 0;background:var(--hover)}
 .msheet{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}.msheet th,.msheet td{padding:4px 5px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-width:26px;white-space:nowrap;background:var(--card)}
 .msheet th{background:var(--hover);position:sticky;top:0}.msheet .nm{position:sticky;left:0;text-align:left;min-width:120px;max-width:150px;overflow:hidden;text-overflow:ellipsis;z-index:1;background:var(--card);font-weight:600}.msheet th.nm{z-index:2;background:var(--hover)}
-.msheet td.P{background:var(--ok-bg);color:var(--ok);font-weight:700}.msheet td.A{background:var(--bad-bg);color:var(--bad);font-weight:700}.msheet td.L{background:var(--warn-bg);color:var(--warn);font-weight:700}.msheet td.N{color:var(--muted);opacity:.5}.msheet .sun{background:var(--hover)}.msheet td.tot{font-weight:700;min-width:34px}
+.msheet td.P{background:var(--ok-bg);color:var(--ok);font-weight:700}.msheet td.A{background:var(--bad-bg);color:var(--bad);font-weight:700}.msheet td.L{background:var(--warn-bg);color:var(--warn);font-weight:700}.msheet td.N{color:var(--muted);opacity:.5}.msheet .sun{background:var(--hover)}.msheet td.hol{background:var(--hover);color:var(--muted);font-size:11px;font-weight:700}.msheet td.tot{font-weight:700;min-width:34px}
 #lock{position:fixed;inset:0;z-index:9999;background:linear-gradient(160deg,var(--deep),#8b1226 55%,var(--royal-2));display:grid;place-items:center;padding:24px;color:#fff;text-align:center}#lock .box{max-width:340px;width:100%}#lock img{width:96px;height:96px;border-radius:22px;background:#fff;padding:6px}#lock h2{margin:14px 0 4px;color:#fff;font-family:Georgia,serif}#lock .btn{width:100%;margin-top:12px;justify-content:center}
 .seg{border:1px solid var(--line);background:var(--card);padding:5px 12px;cursor:pointer}
 .seg:first-child{border-radius:8px 0 0 8px}
@@ -682,9 +682,18 @@ function rankOf(exId, st) {
   const me = peers.find(p => p.id === st.id); if (!me) return null;
   return peers.filter(p => p.r.total > me.r.total).length + 1;
 }
+/* holidays: Sundays (unless switched off in Settings) and the dates the school adds. Attendance is not taken and not counted on these days. */
+function holidayOf(iso) {
+  const sc = db.school || {};
+  if (!iso) return '';
+  const h = (sc.holidays || []).find(x => x.d === iso);
+  if (h) return h.w ? '' : h.n;   /* w = working day: school is open on this date */
+  if (sc.sundayOff !== false && new Date(iso + 'T00:00:00').getDay() === 0) return 'Sunday';
+  return '';
+}
 function attPct(sid) {
   let p = 0, t = 0;
-  for (const k in db.attendance) { const rec = db.attendance[k]; if (sid in rec) { t++; if (rec[sid] !== 'A') p++; } }
+  for (const k in db.attendance) { if (holidayOf(k.split('|')[0])) continue; const rec = db.attendance[k]; if (sid in rec) { t++; if (rec[sid] !== 'A') p++; } }
   return t ? Math.round(p / t * 100) : null;
 }
 function sessionMonths(sess) {
@@ -2258,7 +2267,7 @@ function sheetModel(kind) {
   let rows;
   if (kind === 'stu') rows = db.students.filter(x => x.cls === S.cls).slice().sort((a, b) => String(a.roll).localeCompare(String(b.roll), undefined, {numeric:true})).map(x => ({id:x.id, label:x.roll + '  ' + x.name, get:iso => (db.attendance[iso + '|' + S.cls] || {})[x.id]}));
   else rows = db.users.filter(u => u.role === 'teacher').map(u => ({id:u.id, label:u.name, get:iso => (db.staffAtt[iso] || {})[u.id]}));
-  rows.forEach(r => { r.cells = days.map(d => r.get(d.iso)); r.P = r.cells.filter(c => c === 'P').length; r.L = r.cells.filter(c => c === 'L').length; r.A = r.cells.filter(c => c === 'A').length; const t = r.P + r.L + r.A; r.pct = t ? Math.round((r.P + r.L) / t * 100) : null; });
+  rows.forEach(r => { r.cells = days.map(d => holidayOf(d.iso) ? 'H' : r.get(d.iso)); r.P = r.cells.filter(c => c === 'P').length; r.L = r.cells.filter(c => c === 'L').length; r.A = r.cells.filter(c => c === 'A').length; const t = r.P + r.L + r.A; r.pct = t ? Math.round((r.P + r.L) / t * 100) : null; });
   return {m, days, rows, kind};
 }
 function sheetCard(md) {
@@ -2267,7 +2276,7 @@ function sheetCard(md) {
   return `<div class="card"><div class="tools" style="margin-bottom:10px;justify-content:space-between"><span class="tools"><input type="month" value="${md.m}" max="${today().slice(0, 7)}" onchange="App.set('amonth',this.value)" aria-label="Month"><b>${esc(mn)}</b></span><span class="tools"><span class="small muted">Days recorded: ${rec}</span><button class="btn sm" onclick="App.exportSheet('${md.kind}')">Download CSV</button></span></div>
   <p class="small muted" style="margin:0 0 8px"><span class="badge b-ok">P</span> Present &nbsp;<span class="badge b-warn">L</span> Late &nbsp;<span class="badge b-bad">A</span> Absent &nbsp;<span class="badge b-mute">&middot;</span> Not recorded. Scroll sideways to see all days.</p>
   <div class="tw"><table class="msheet"><thead><tr><th class="nm">${md.kind === 'stu' ? 'Student' : 'Teacher'}</th>${md.days.map(d => `<th class="${d.dow === 0 ? 'sun' : ''}">${d.d}<br><span class="small muted">${wd[d.dow]}</span></th>`).join('')}<th>P</th><th>L</th><th>A</th><th>%</th></tr></thead><tbody>
-  ${md.rows.length ? md.rows.map(r => `<tr><td class="nm">${esc(r.label)}</td>${r.cells.map((c, i) => `<td class="${c || 'N'} ${!c && md.days[i].dow === 0 ? 'sun' : ''}">${c || '&middot;'}</td>`).join('')}<td class="tot">${r.P}</td><td class="tot">${r.L}</td><td class="tot">${r.A}</td><td class="tot">${r.pct === null ? '-' : r.pct + '%'}</td></tr>`).join('') : `<tr><td class="empty" colspan="${md.days.length + 5}">${md.kind === 'stu' ? 'No students in this class.' : 'No teachers yet.'}</td></tr>`}
+  ${md.rows.length ? md.rows.map(r => `<tr><td class="nm">${esc(r.label)}</td>${r.cells.map((c, i) => `<td class="${c === 'H' ? 'hol' : (c || 'N')} ${!c && md.days[i].dow === 0 ? 'sun' : ''}" title="${c === 'H' ? esc(holidayOf(md.days[i].iso)) : ''}">${c === 'H' ? 'H' : (c || '&middot;')}</td>`).join('')}<td class="tot">${r.P}</td><td class="tot">${r.L}</td><td class="tot">${r.A}</td><td class="tot">${r.pct === null ? '-' : r.pct + '%'}</td></tr>`).join('') : `<tr><td class="empty" colspan="${md.days.length + 5}">${md.kind === 'stu' ? 'No students in this class.' : 'No teachers yet.'}</td></tr>`}
   </tbody></table></div></div>`;
 }
 App.exportSheet = kind => {
@@ -2280,6 +2289,7 @@ function attPage() {
   const cpick = classPicker();
   if (!S.cls) return '<div class="card">No class is assigned to your account.</div>';
   if (S.attView === 'month') return `<div class="head"><h2>Attendance</h2><div class="tools">${cpick}</div></div>${attTabs('attView')}${sheetCard(sheetModel('stu'))}`;
+  if (holidayOf(S.date)) return `<div class="head"><h2>Attendance</h2><div class="tools">${cpick}<input type="date" id="att_date" value="${S.date}" max="${today()}" onchange="App.set('date',this.value)" aria-label="Date"></div></div>${attTabs('attView')}<div class="card"><p style="margin:0"><b>${esc(holidayOf(S.date))}</b> is a holiday. Attendance is not taken on a holiday and is not counted. Choose another date.</p></div>`;
   const key = S.date + '|' + S.cls, studs = db.students.filter(s => s.cls === S.cls);
   if (S.attKey !== key) { S.attKey = key; const rec = db.attendance[key] || {}; S.att = {}; studs.forEach(s => S.att[s.id] = rec[s.id] || 'P'); S.attSaved = !!db.attendance[key]; }
   studs.forEach(s => { if (!S.att[s.id]) S.att[s.id] = 'P'; });
@@ -2297,6 +2307,7 @@ function staffAttPage() {
   if (S.sattView === 'month') return `<div class="head"><h2>Teacher attendance</h2></div>${attTabs('sattView')}${sheetCard(sheetModel('staff'))}`;
   const staff = db.users.filter(u => u.role === 'teacher');
   const rec = db.staffAtt[S.date] || {};
+  if (holidayOf(S.date)) return `<div class="head"><h2>Teacher attendance</h2></div><div class="card"><p><b>${esc(holidayOf(S.date))}</b> is a holiday. Attendance is not taken on a holiday. Choose another date:</p><input type="date" value="${S.date}" max="${today()}" onchange="App.set('date',this.value)" aria-label="Date"></div>`;
   if (S.sattKey !== S.date || !S.satt) { S.sattKey = S.date; S.satt = {}; S.sattSaved = !!db.staffAtt[S.date]; }
   staff.forEach(t => { if (!S.satt[t.id]) S.satt[t.id] = rec[t.id] || 'P'; });
   Object.keys(S.satt).forEach(k => { if (!staff.some(t => t.id === k)) delete S.satt[k]; });
@@ -2533,6 +2544,14 @@ function settingsPage() {
     <label for="s_rem">Fee reminder message</label><textarea id="s_rem" placeholder="${esc(DEF_REMIND)}">${esc(sc.remind)}</textarea>
     <p class="small muted" style="margin:4px 0 0">You can use {name}, {class}, {due}, {school} and {upi} in the message. Leave it empty to use the default.</p>
     <div style="margin-top:14px"><button class="btn primary" onclick="App.saveSchool()">Save settings</button></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Holidays</h3>
+    <p class="small muted" style="margin:0 0 8px">Attendance is not taken on holidays and is not counted in the attendance percentage.</p>
+    <label class="tools" style="margin-bottom:10px"><input type="checkbox" ${sc.sundayOff !== false ? 'checked' : ''} onchange="App.setSunday(this.checked)"> Sundays are holidays</label>
+    <div class="form-grid"><div><label for="h_d">First date</label><input type="date" id="h_d"></div><div><label for="h_to">Last date (leave empty for one day)</label><input type="date" id="h_to"></div></div>
+    <label for="h_n">Name, e.g. Diwali, Raksha Bandhan, Summer vacation</label><input id="h_n" placeholder="Name of the day">
+    <label for="h_t">Type</label><select id="h_t"><option value="h">Holiday: school closed</option><option value="w">Working day: school stays open (optional festival, or a Sunday school works)</option></select>
+    <div style="margin:10px 0"><button class="btn primary" onclick="App.addHoliday()">Add holiday</button></div>
+    <div class="tw"><table><thead><tr><th>Date</th><th>Name</th><th>Type</th><th></th></tr></thead><tbody>${(sc.holidays || []).map(h => `<tr><td>${fmtDate(h.d)}</td><td>${esc(h.n)}</td><td>${h.w ? '<span class="badge b-ok">Working day</span>' : '<span class="badge b-mute">Holiday</span>'}</td><td class="act"><button class="btn sm" onclick="App.toggleHol('${h.d}')">${h.w ? 'Make holiday' : 'Make working day'}</button> <button class="btn sm" onclick="App.delHoliday('${h.d}')">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No holidays added yet.</td></tr>'}</tbody></table></div></div>
   <div class="card"><h3 style="margin-bottom:8px">Classes</h3><div class="tools">${db.classes.map(c => `<span class="badge b-mute">${esc(c)} <button class="btn sm" style="padding:0 6px;border:0" aria-label="Remove class ${esc(c)}" data-i="${db.classes.indexOf(c)}" onclick="App.delClass(+this.dataset.i)">&times;</button></span>`).join('')}
     <input id="s_cls" placeholder="New class, e.g. 8-B" style="min-width:150px"><button class="btn" onclick="App.addClass()">Add class</button></div></div>
   <div class="card"><h3 style="margin-bottom:6px">Data</h3><p class="small muted" style="margin-top:0">${CLOUD ? 'Your data is stored online and shared by everyone who signs in. You can download a copy at any time.' : 'Data is stored in this browser only. Download a backup regularly.'}</p>
@@ -2707,6 +2726,28 @@ function drawStudentQr() {
 }
 const _render0 = render;
 render = function () { _render0(); drawStudentQr(); };
+/* ---------- holidays: add, remove, Sundays on or off ---------- */
+App.addHoliday = () => {
+  const from = (($('#h_d') || {}).value || ''), to = (($('#h_to') || {}).value || from), n = (($('#h_n') || {}).value || '').trim();
+  if (!from) return toast('Choose the first date.');
+  if (!n) return toast('Write the name of the holiday.');
+  if (to < from) return toast('The last date is before the first date.');
+  const a = new Date(from + 'T00:00:00'), b = new Date(to + 'T00:00:00');
+  if ((b - a) / 86400000 > 61) return toast('Add at most 62 days at one time.');
+  const w = ($('#h_t') || {}).value === 'w';
+  let list = (db.school.holidays || []).slice();
+  for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    list = list.filter(x => x.d !== iso);
+    list.push({d: iso, n, w});
+  }
+  db.school.holidays = list.sort((x, y) => x.d.localeCompare(y.d));
+  save(); render(); toast('Holiday added.');
+};
+App.toggleHol = d => { db.school.holidays = (db.school.holidays || []).map(x => x.d === d ? {...x, w: !x.w} : x); save(); render(); };
+App.delHoliday = d => { db.school.holidays = (db.school.holidays || []).filter(x => x.d !== d); save(); render(); };
+App.setSunday = v => { db.school.sundayOff = !!v; save(); render(); };
+
 render();
 
 /* ---------- install as app + offline ---------- */
