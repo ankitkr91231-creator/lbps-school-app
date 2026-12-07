@@ -2284,50 +2284,46 @@ App.exportSheet = kind => {
   md.rows.forEach(r => out.push([r.label.replace(/\s+/g, ' ')].concat(r.cells.map(c => c || ''), [r.P, r.L, r.A, r.pct === null ? '' : r.pct])));
   download('attendance-' + (kind === 'stu' ? 'class-' + S.cls + '-' : 'teachers-') + md.m + '.csv', '\ufeff' + out.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
 };
-const attTabs = k => `<div class="tools" style="margin:0 0 10px"><button class="seg ${S[k] === 'month' || S[k] === 'sum' ? '' : 'on P'}" onclick="App.set('${k}','day')">One day</button><button class="seg ${S[k] === 'month' ? 'on P' : ''}" onclick="App.set('${k}','month')">Full month</button>${k === 'attView' ? `<button class="seg ${S[k] === 'sum' ? 'on P' : ''}" onclick="App.set('${k}','sum')">Class summary</button>` : ''}</div>`;
-/* Class summary: one panel for the whole class for the chosen month. Holidays are skipped; a student is counted only on days attendance was recorded. */
-function classSummary() {
+const attTabs = k => `<div class="tools" style="margin:0 0 10px"><button class="seg ${S[k] === 'month' || S[k] === 'sum' ? '' : 'on P'}" onclick="App.set('${k}','day')">One day</button><button class="seg ${S[k] === 'month' ? 'on P' : ''}" onclick="App.set('${k}','month')">Full month</button>${k === 'attView' ? `<button class="seg ${S[k] === 'sum' ? 'on P' : ''}" onclick="App.set('${k}','sum')">All students</button>` : ''}</div>`;
+/* All students summary: every class, one panel, for the chosen month. Holidays are skipped; a student is counted only on days attendance was recorded for their class. */
+function allSummary() {
   const m = S.amonth || today().slice(0, 7), Y = +m.slice(0, 4), M = +m.slice(5, 7), n = new Date(Y, M, 0).getDate();
-  const recs = [];
-  for (let d = 1; d <= n; d++) {
-    const iso = m + '-' + String(d).padStart(2, '0');
-    if (iso > today() || holidayOf(iso)) continue;
-    const rec = db.attendance[iso + '|' + S.cls];
-    if (rec) recs.push(rec);
-  }
-  const studs = db.students.filter(x => x.cls === S.cls).slice().sort((a, b) => String(a.roll).localeCompare(String(b.roll), undefined, {numeric: true}));
-  const rows = studs.map(x => {
+  const dates = [];
+  for (let d = 1; d <= n; d++) { const iso = m + '-' + String(d).padStart(2, '0'); if (iso <= today() && !holidayOf(iso)) dates.push(iso); }
+  const recsByCls = {};
+  const rows = classOrder(db.students).map(x => {
+    if (!recsByCls[x.cls]) recsByCls[x.cls] = dates.map(iso => db.attendance[iso + '|' + x.cls]).filter(Boolean);
     let p = 0, l = 0, a = 0;
-    recs.forEach(rec => { const c = rec[x.id]; if (c === 'P') p++; else if (c === 'L') l++; else if (c === 'A') a++; });
+    recsByCls[x.cls].forEach(rec => { const c = rec[x.id]; if (c === 'P') p++; else if (c === 'L') l++; else if (c === 'A') a++; });
     const t = p + l + a;
     return {x, p, l, a, t, pct: t ? Math.round((p + l) / t * 100) : null};
   });
-  return {m, wd: recs.length, rows};
+  return {m, rows};
 }
 function sumCard() {
-  const sm = classSummary(), mn = new Date(+sm.m.slice(0, 4), +sm.m.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long', year:'numeric'});
-  const body = sm.rows.length ? sm.rows.map(r => `<tr><td>${esc(String(r.x.roll))}</td><td style="text-align:left">${esc(r.x.name)}</td><td>${r.t}</td><td>${r.p}</td><td>${r.l}</td><td>${r.a}</td><td><b>${r.pct === null ? '-' : r.pct + '%'}</b>${r.pct !== null && r.pct < 75 ? ' <span class="badge b-bad">low</span>' : ''}</td></tr>`).join('') : '<tr><td colspan="7" class="empty">No students in this class.</td></tr>';
+  const sm = allSummary(), mn = new Date(+sm.m.slice(0, 4), +sm.m.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long', year:'numeric'});
+  const body = sm.rows.length ? sm.rows.map(r => `<tr><td>${esc(String(r.x.cls))}</td><td>${esc(String(r.x.roll))}</td><td style="text-align:left">${esc(r.x.name)}</td><td>${r.t}</td><td>${r.p}</td><td>${r.l}</td><td>${r.a}</td><td><b>${r.pct === null ? '-' : r.pct + '%'}</b>${r.pct !== null && r.pct < 75 ? ' <span class="badge b-bad">low</span>' : ''}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No students yet.</td></tr>';
   return `<div class="card"><div class="tools" style="justify-content:space-between;margin-bottom:10px"><span class="tools"><input type="month" value="${sm.m}" max="${today().slice(0, 7)}" onchange="App.set('amonth',this.value)" aria-label="Month"><b>${esc(mn)}</b></span><span class="tools"><button class="btn sm" onclick="App.printSum()">Print / save as PDF</button><button class="btn sm" onclick="App.exportSum()">Download CSV</button></span></div>
-  <p class="small muted" style="margin:0 0 8px">School days with attendance taken this month: <b>${sm.wd}</b>. Holidays and Sundays are not counted. Percentage = (Present + Late) &divide; days counted. Students below 75% are marked low.</p>
-  <div class="tw"><table><thead><tr><th>Roll</th><th style="text-align:left">Name</th><th>Days counted</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+  <p class="small muted" style="margin:0 0 8px">All classes. Holidays and Sundays are not counted. Days counted = days attendance was taken for that student's class. Percentage = (Present + Late) &divide; days counted. Below 75% is marked low.</p>
+  <div class="tw"><table><thead><tr><th>Class</th><th>Roll</th><th style="text-align:left">Name</th><th>Days counted</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
 }
 App.exportSum = () => {
-  const sm = classSummary(), out = [['Roll', 'Name', 'Days counted', 'Present', 'Late', 'Absent', 'Percent']];
-  sm.rows.forEach(r => out.push([r.x.roll, r.x.name, r.t, r.p, r.l, r.a, r.pct === null ? '' : r.pct]));
-  download('attendance-summary-class-' + S.cls + '-' + sm.m + '.csv', '﻿' + out.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
+  const sm = allSummary(), out = [['Class', 'Roll', 'Name', 'Days counted', 'Present', 'Late', 'Absent', 'Percent']];
+  sm.rows.forEach(r => out.push([r.x.cls, r.x.roll, r.x.name, r.t, r.p, r.l, r.a, r.pct === null ? '' : r.pct]));
+  download('attendance-all-students-' + sm.m + '.csv', '﻿' + out.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
 };
 App.printSum = () => {
-  const sm = classSummary(), mn = new Date(+sm.m.slice(0, 4), +sm.m.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long', year:'numeric'});
+  const sm = allSummary(), mn = new Date(+sm.m.slice(0, 4), +sm.m.slice(5, 7) - 1, 1).toLocaleString('en', {month:'long', year:'numeric'});
   const w = window.open('', '_blank');
   if (!w) return toast('Allow pop-ups for this site, then try again.');
-  const rows = sm.rows.map(r => `<tr><td>${esc(String(r.x.roll))}</td><td>${esc(r.x.name)}</td><td>${r.t}</td><td>${r.p}</td><td>${r.l}</td><td>${r.a}</td><td>${r.pct === null ? '-' : r.pct + '%'}</td></tr>`).join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Attendance ${esc(mn)}</title><style>body{font-family:Arial,sans-serif;padding:16px;color:#111}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #888;padding:6px;font-size:14px;text-align:center}td:nth-child(2){text-align:left}th{background:#eee}</style></head><body><h2>${esc((db.school || {}).name || 'School')}</h2><div>Class ${esc(String(S.cls))} &middot; Attendance for ${esc(mn)} &middot; School days counted: ${sm.wd}</div><table><thead><tr><th>Roll</th><th>Name</th><th>Days counted</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
+  const rows = sm.rows.map(r => `<tr><td>${esc(String(r.x.cls))}</td><td>${esc(String(r.x.roll))}</td><td>${esc(r.x.name)}</td><td>${r.t}</td><td>${r.p}</td><td>${r.l}</td><td>${r.a}</td><td>${r.pct === null ? '-' : r.pct + '%'}</td></tr>`).join('');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Attendance ${esc(mn)}</title><style>body{font-family:Arial,sans-serif;padding:16px;color:#111}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #888;padding:5px;font-size:13px;text-align:center}td:nth-child(3){text-align:left}th{background:#eee}</style></head><body><h2>${esc((db.school || {}).name || 'School')}</h2><div>All students &middot; Attendance for ${esc(mn)}</div><table><thead><tr><th>Class</th><th>Roll</th><th>Name</th><th>Days counted</th><th>Present</th><th>Late</th><th>Absent</th><th>Attendance %</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 };
 function attPage() {
   const cpick = classPicker();
   if (!S.cls) return '<div class="card">No class is assigned to your account.</div>';
-  if (S.attView === 'sum') return `<div class="head"><h2>Attendance</h2><div class="tools">${cpick}</div></div>${attTabs('attView')}${sumCard()}`;
+  if (S.attView === 'sum') return `<div class="head"><h2>Attendance</h2></div>${attTabs('attView')}${sumCard()}`;
   if (S.attView === 'month') return `<div class="head"><h2>Attendance</h2><div class="tools">${cpick}</div></div>${attTabs('attView')}${sheetCard(sheetModel('stu'))}`;
   if (holidayOf(S.date)) return `<div class="head"><h2>Attendance</h2><div class="tools">${cpick}<input type="date" id="att_date" value="${S.date}" max="${today()}" onchange="App.set('date',this.value)" aria-label="Date"></div></div>${attTabs('attView')}<div class="card"><p style="margin:0"><b>${esc(holidayOf(S.date))}</b> is a holiday. Attendance is not taken on a holiday and is not counted. Choose another date.</p></div>`;
   const key = S.date + '|' + S.cls, studs = db.students.filter(s => s.cls === S.cls);

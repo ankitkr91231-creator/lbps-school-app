@@ -1,7 +1,7 @@
 /* LBPS School app - service worker (v3)
    Pages: network first, cached copy only when offline (so a bad cache can never block the app).
    Other files: serve from cache, refresh in background. */
-const CACHE = 'lbps-app-v37';
+const CACHE = 'lbps-app-v38';
 const SHELL = ['./index.html', './config.js', './lang.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const SUPA_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0';
