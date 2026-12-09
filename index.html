@@ -1479,7 +1479,7 @@ function feeModal(sid, head) {
   const hist = db.payments.filter(p => p.sid === sid).sort((a, b) => b.date.localeCompare(a.date));
   openModal(`<h3>${esc(st.name)} <span class="muted small">(${esc(st.roll)}, class ${esc(st.cls)})</span></h3>
   <div class="stats" style="margin:8px 0"><div class="stat"><span class="muted small">Tuition</span><b>${money(f.t.fee)}</b><span class="small muted">per month${hasOwnFee(st) ? ' (own)' : ''}</span></div>${f.hostel ? `<div class="stat"><span class="muted small">Hostel</span><b>${money(f.hfee)}</b><span class="small muted">per month</span></div>` : ''}<div class="stat"><span class="muted small">Total paid</span><b>${money(f.paid)}</b></div><div class="stat"><span class="muted small">Total remaining</span><b>${money(f.due)}</b><span class="small muted">${f.hostel ? 'Tuition ' + money(f.tdue) + ' + Hostel ' + money(f.hdue) : 'till this month'}</span></div></div>
-  <div class="tools" style="margin:8px 0"><button class="btn primary" onclick="closeModal();App.quickPay('${sid}')">Receive payment</button></div>
+  <div class="tools" style="margin:8px 0"><button class="btn primary" onclick="closeModal();App.quickPay('${sid}')">Receive payment</button>${isTop() ? `<button class="btn" onclick="App.payList('${sid}')">Edit a wrong payment</button>` : ''}</div>
   <label for="p_head">Fee type</label>
   <select id="p_head" onchange="App.openFee('${sid}', this.value)"><option value="tuition"${head === 'tuition' ? ' selected' : ''}>Tuition fee</option>${st.hostel ? `<option value="hostel"${head === 'hostel' ? ' selected' : ''}>Hostel fee</option>` : ''}</select>
   <h3 style="margin:12px 0 2px;font-size:15px">${headName(head)}: month by month</h3>
@@ -1491,7 +1491,7 @@ function feeModal(sid, head) {
     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="p_host" style="width:auto" ${st.hostel ? 'checked' : ''}> Student stays in the hostel</label>
     <div class="tools" style="margin:0 0 6px"><input id="p_hfee" type="number" min="0" placeholder="Hostel fee ${Number(db.fees._hostel || 0)}" value="${st.hfee != null && st.hfee !== '' ? esc(st.hfee) : ''}" style="max-width:150px" aria-label="Monthly hostel fee"><span class="small muted">Monthly hostel fee (empty = usual hostel fee ${money(db.fees._hostel || 0)})</span></div>
     <button class="btn sm" onclick="App.saveMFee('${sid}')">Save fee settings</button></details>
-  ${hist.length ? `<div class="tw"><table><thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead><tbody>${hist.map(p => `<tr><td>${esc(p.no)}</td><td>${fmtDate(p.date)}</td><td>${p.head === 'hostel' ? 'Hostel' : 'Tuition'}</td><td>${esc(p.mode)}</td><td class="num">${money(p.amount)}</td><td class="act"><button class="btn sm" onclick="App.receipt('${p.id}')">Receipt PDF</button><button class="btn sm" onclick="App.receiptWA('${p.id}')">WhatsApp</button>${isTop() ? `<button class="btn sm" onclick="App.editPay('${p.id}')">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments recorded yet.</p>'}
+  ${hist.length ? `<div class="tw"><table><thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead><tbody>${hist.map(p => `<tr><td>${esc(p.no)}</td><td>${fmtDate(p.date)}</td><td>${p.head === 'hostel' ? 'Hostel' : 'Tuition'}</td><td>${esc(p.mode)}</td><td class="num">${money(p.amount)}</td><td class="act" style="white-space:normal;min-width:190px">${isTop() ? `<button class="btn sm primary" onclick="App.editPay('${p.id}')">Edit</button> ` : ''}<button class="btn sm" onclick="App.receipt('${p.id}')">Receipt PDF</button> <button class="btn sm" onclick="App.receiptWA('${p.id}')">WhatsApp</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments recorded yet.</p>'}
   <h3 style="margin-top:16px">Record a ${head === 'hostel' ? 'hostel' : 'tuition'} payment</h3><div id="upi_box"></div>
   <div class="form-grid">
     <div><label for="p_amt">Amount paid now</label><input id="p_amt" type="number" min="1" value="${L.due || ''}" oninput="App.payCalc('${sid}')"></div>
@@ -1599,6 +1599,15 @@ App.qpSave = async sid => {
   <p style="margin:10px 0 0">Still due now: <b>${money(feeOf(st).due)}</b></p>
   <div class="foot"><button class="btn" onclick="App.openFee('${sid}')">See all payments</button><button class="btn primary" onclick="App.quickPay('${sid}')">Receive another</button></div>`);
   toast('Payment recorded.');
+};
+/* list of this student's payments, each with Edit (admin only) */
+App.payList = sid => {
+  const st = db.students.find(x => x.id === sid); if (!st) return;
+  const list = db.payments.filter(p => p.sid === sid).sort((a, b) => b.date.localeCompare(a.date));
+  openModal(`<h3>Payments of ${esc(st.name)}</h3>
+  <p class="small muted" style="margin:0 0 8px">Tap <b>Edit</b> on the payment you want to correct. The month-by-month status will update.</p>
+  ${list.length ? list.map(p => `<div class="card" style="margin:8px 0;padding:10px"><div class="tools" style="justify-content:space-between"><span><b>${money(p.amount)}</b> &middot; ${fmtDate(p.date)}</span><span class="small muted">${p.head === 'hostel' ? 'Hostel' : 'Tuition'} &middot; ${esc(p.mode)} &middot; ${esc(p.no)}</span></div><div style="margin-top:6px"><button class="btn sm primary" onclick="App.editPay('${p.id}')">Edit this payment</button></div></div>`).join('') : '<p class="muted">No payments recorded for this student.</p>'}
+  <div class="foot"><button class="btn" onclick="App.openFee('${sid}')">Back</button></div>`);
 };
 /* ---------- correct a payment entered by mistake (admin only) ---------- */
 App.editPay = id => {
