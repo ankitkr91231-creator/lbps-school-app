@@ -1479,18 +1479,19 @@ function feeModal(sid, head) {
   const hist = db.payments.filter(p => p.sid === sid).sort((a, b) => b.date.localeCompare(a.date));
   openModal(`<h3>${esc(st.name)} <span class="muted small">(${esc(st.roll)}, class ${esc(st.cls)})</span></h3>
   <div class="stats" style="margin:8px 0"><div class="stat"><span class="muted small">Tuition</span><b>${money(f.t.fee)}</b><span class="small muted">per month${hasOwnFee(st) ? ' (own)' : ''}</span></div>${f.hostel ? `<div class="stat"><span class="muted small">Hostel</span><b>${money(f.hfee)}</b><span class="small muted">per month</span></div>` : ''}<div class="stat"><span class="muted small">Total paid</span><b>${money(f.paid)}</b></div><div class="stat"><span class="muted small">Total remaining</span><b>${money(f.due)}</b><span class="small muted">${f.hostel ? 'Tuition ' + money(f.tdue) + ' + Hostel ' + money(f.hdue) : 'till this month'}</span></div></div>
+  <div class="tools" style="margin:8px 0"><button class="btn primary" onclick="closeModal();App.quickPay('${sid}')">Receive payment</button></div>
   <label for="p_head">Fee type</label>
   <select id="p_head" onchange="App.openFee('${sid}', this.value)"><option value="tuition"${head === 'tuition' ? ' selected' : ''}>Tuition fee</option>${st.hostel ? `<option value="hostel"${head === 'hostel' ? ' selected' : ''}>Hostel fee</option>` : ''}</select>
   <h3 style="margin:12px 0 2px;font-size:15px">${headName(head)}: month by month</h3>
   ${monthChips(L)}
   ${L.extra > 0 ? `<p class="small muted">Advance paid: ${money(L.extra)} (beyond this session's months).</p>` : ''}
-  <details style="margin:6px 0 10px"><summary class="small" style="cursor:pointer">Show paid and remaining for each month</summary>${stmtTable(L)}</details>
+  <details open style="margin:6px 0 10px"><summary class="small" style="cursor:pointer">Month by month: paid, part-paid or due</summary>${stmtTable(L)}</details>
   <details style="margin:6px 0 12px"><summary class="small" style="cursor:pointer">Fee settings for this student</summary>
     <div class="tools" style="margin:8px 0 2px"><input id="p_mfee" type="number" min="0" placeholder="Class fee ${classFee}" value="${hasOwnFee(st) ? esc(st.mfee) : ''}" style="max-width:150px" aria-label="Monthly fee for this student"><span class="small muted">Monthly tuition fee (empty = class fee ${money(classFee)})</span></div>
     <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="p_host" style="width:auto" ${st.hostel ? 'checked' : ''}> Student stays in the hostel</label>
     <div class="tools" style="margin:0 0 6px"><input id="p_hfee" type="number" min="0" placeholder="Hostel fee ${Number(db.fees._hostel || 0)}" value="${st.hfee != null && st.hfee !== '' ? esc(st.hfee) : ''}" style="max-width:150px" aria-label="Monthly hostel fee"><span class="small muted">Monthly hostel fee (empty = usual hostel fee ${money(db.fees._hostel || 0)})</span></div>
     <button class="btn sm" onclick="App.saveMFee('${sid}')">Save fee settings</button></details>
-  ${hist.length ? `<div class="tw"><table><thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead><tbody>${hist.map(p => `<tr><td>${esc(p.no)}</td><td>${fmtDate(p.date)}</td><td>${p.head === 'hostel' ? 'Hostel' : 'Tuition'}</td><td>${esc(p.mode)}</td><td class="num">${money(p.amount)}</td><td class="act"><button class="btn sm" onclick="App.receipt('${p.id}')">Receipt PDF</button><button class="btn sm" onclick="App.receiptWA('${p.id}')">WhatsApp</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments recorded yet.</p>'}
+  ${hist.length ? `<div class="tw"><table><thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Mode</th><th class="num">Amount</th><th></th></tr></thead><tbody>${hist.map(p => `<tr><td>${esc(p.no)}</td><td>${fmtDate(p.date)}</td><td>${p.head === 'hostel' ? 'Hostel' : 'Tuition'}</td><td>${esc(p.mode)}</td><td class="num">${money(p.amount)}</td><td class="act"><button class="btn sm" onclick="App.receipt('${p.id}')">Receipt PDF</button><button class="btn sm" onclick="App.receiptWA('${p.id}')">WhatsApp</button>${isTop() ? `<button class="btn sm" onclick="App.editPay('${p.id}')">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No payments recorded yet.</p>'}
   <h3 style="margin-top:16px">Record a ${head === 'hostel' ? 'hostel' : 'tuition'} payment</h3><div id="upi_box"></div>
   <div class="form-grid">
     <div><label for="p_amt">Amount paid now</label><input id="p_amt" type="number" min="1" value="${L.due || ''}" oninput="App.payCalc('${sid}')"></div>
@@ -1521,6 +1522,124 @@ App.savePay = sid => {
   const max = db.payments.reduce((a, p) => Math.max(a, parseInt(p.no.slice(1), 10) || 0), 0);
   db.payments.push({id:'p' + uid(), no:'R' + String(max + 1).padStart(4, '0'), sid, amount, date:val('p_date') || today(), mode:val('p_mode'), note:val('p_note').trim(), ref:val('p_ref').trim(), months:[], head});
   save(); render(); feeModal(sid, head); toast('Payment recorded.');
+};
+/* ---------- simple payment: one screen, auto split between tuition and hostel ---------- */
+function splitPay(st, amount) {
+  const f = feeOf(st);
+  let left = amount; const parts = [];
+  const tp = Math.min(left, f.tdue); if (tp > 0) { parts.push({head:'tuition', amount:tp}); left -= tp; }
+  const hp = Math.min(left, f.hdue); if (hp > 0) { parts.push({head:'hostel', amount:hp}); left -= hp; }
+  if (left > 0) parts.push({head:'tuition', amount:left, advance:true});
+  return parts;
+}
+App.quickPay = sid => {
+  const st = db.students.find(x => x.id === sid); if (!st) return;
+  const f = feeOf(st), total = f.due, monthly = f.fee + f.hfee;
+  openModal(`<h3>Receive payment</h3>
+  <p style="margin:0 0 8px"><b>${esc(st.name)}</b> <span class="muted small">(Roll ${esc(st.roll)}, class ${esc(st.cls)})</span></p>
+  <div class="stat" style="margin:8px 0"><span class="muted small">Total due now</span><b style="font-size:1.5em">${money(total)}</b>${f.hostel ? `<span class="small muted">Tuition ${money(f.tdue)} &middot; Hostel ${money(f.hdue)}</span>` : ''}</div>
+  <label for="qp_amt">Amount received now</label>
+  <input id="qp_amt" type="number" min="1" value="${total || ''}" oninput="App.qpCalc('${sid}')" style="font-size:1.25em">
+  <div class="tools" style="margin:8px 0">${total > 0 ? `<button class="btn sm" onclick="App.qpSet('${sid}',${total})">Full due</button>` : ''}${monthly > 0 ? `<button class="btn sm" onclick="App.qpSet('${sid}',${monthly})">One month (${money(monthly)})</button>` : ''}${total > 1 ? `<button class="btn sm" onclick="App.qpSet('${sid}',${Math.round(total / 2)})">Half</button>` : ''}</div>
+  <p id="qp_left" class="small" style="margin:0 0 10px"></p>
+  <label>How was it paid?</label>
+  <div class="tools" id="qp_modes">${['Cash', 'UPI', 'Bank transfer', 'Cheque'].map(m => `<button class="seg ${m === 'Cash' ? 'on P' : ''}" data-m="${m}" onclick="App.qpMode(this)">${m}</button>`).join('')}</div>
+  <input type="hidden" id="qp_mode" value="Cash">
+  <details style="margin:10px 0"><summary class="small" style="cursor:pointer">Date, UPI reference or note (optional)</summary>
+    <div class="form-grid" style="margin-top:8px"><div><label for="qp_date">Date</label><input id="qp_date" type="date" value="${today()}"></div><div><label for="qp_ref">UPI / bank reference</label><input id="qp_ref" placeholder="optional"></div><div><label for="qp_note">Note</label><input id="qp_note" placeholder="optional"></div></div>
+  </details>
+  <div class="foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="App.qpSave('${sid}')">Save payment</button></div>`);
+  App.qpCalc(sid);
+};
+App.qpSet = (sid, v) => { const el = $('#qp_amt'); if (el) el.value = v; App.qpCalc(sid); };
+App.qpMode = btn => {
+  document.querySelectorAll('#qp_modes .seg').forEach(b => { b.className = 'seg' + (b === btn ? ' on P' : ''); });
+  const h = $('#qp_mode'); if (h) h.value = btn.dataset.m;
+};
+App.qpCalc = sid => {
+  const st = db.students.find(x => x.id === sid), f = feeOf(st), amt = Number(val('qp_amt')) || 0, box = $('#qp_left');
+  if (!box) return;
+  if (amt <= 0) { box.innerHTML = ''; return; }
+  const parts = splitPay(st, amt);
+  const goes = parts.map(p => (p.advance ? 'Advance' : p.head === 'hostel' ? 'Hostel' : 'Tuition') + ' ' + money(p.amount)).join(' + ');
+  const rest = f.due - amt;
+  box.innerHTML = `<span>Goes to: <b>${esc(goes)}</b></span><br>` + (rest > 0 ? `<span>Still due after this: <b>${money(rest)}</b></span>` : rest === 0 ? `<span>This clears all dues.</span>` : `<span>Extra ${money(-rest)} is kept as advance for the coming months.</span>`);
+};
+async function addPayments(sid, parts, o) {
+  const out = [];
+  if (CLOUD) {
+    for (const p of parts) {
+      let row = null;
+      const ok = await cloud(async () => { row = ck(await sb.from('payments').insert({student_id:sid, amount:p.amount, paid_on:o.date, mode:o.mode, note:o.note, ref:o.ref, months:'', head:p.head}).select().single()); });
+      if (!ok || !row) break;
+      const rec = {id:row.id, no:row.no, sid, amount:Number(row.amount), date:row.paid_on, mode:row.mode, note:row.note || '', ref:row.ref || '', months:[], head:p.head};
+      db.payments.push(rec); out.push(rec);
+    }
+  } else {
+    let max = db.payments.reduce((a, x) => Math.max(a, parseInt(x.no.slice(1), 10) || 0), 0);
+    for (const p of parts) {
+      max++;
+      const rec = {id:'p' + uid(), no:'R' + String(max).padStart(4, '0'), sid, amount:p.amount, date:o.date, mode:o.mode, note:o.note, ref:o.ref, months:[], head:p.head};
+      db.payments.push(rec); out.push(rec);
+    }
+    save();
+  }
+  return out;
+}
+App.qpSave = async sid => {
+  const amount = Number(val('qp_amt'));
+  if (!(amount > 0)) return toast('Enter the amount received.');
+  const st = db.students.find(x => x.id === sid);
+  const saved = await addPayments(sid, splitPay(st, amount), {date:val('qp_date') || today(), mode:val('qp_mode') || 'Cash', note:val('qp_note').trim(), ref:val('qp_ref').trim()});
+  if (!saved.length) return;
+  render();
+  openModal(`<h3>Payment saved</h3>
+  <p><b>${money(amount)}</b> received from <b>${esc(st.name)}</b> (${esc(saved[0].mode)}).</p>
+  <div class="tw"><table><tbody>${saved.map(p => `<tr><td>${esc(p.no)}</td><td>${p.head === 'hostel' ? 'Hostel' : 'Tuition'}</td><td class="num">${money(p.amount)}</td><td class="act"><button class="btn sm" onclick="App.receipt('${p.id}')">Receipt PDF</button><button class="btn sm" onclick="App.receiptWA('${p.id}')">WhatsApp</button></td></tr>`).join('')}</tbody></table></div>
+  <p style="margin:10px 0 0">Still due now: <b>${money(feeOf(st).due)}</b></p>
+  <div class="foot"><button class="btn" onclick="App.openFee('${sid}')">See all payments</button><button class="btn primary" onclick="App.quickPay('${sid}')">Receive another</button></div>`);
+  toast('Payment recorded.');
+};
+/* ---------- correct a payment entered by mistake (admin only) ---------- */
+App.editPay = id => {
+  const p = db.payments.find(x => x.id === id), st = p && db.students.find(x => x.id === p.sid); if (!st) return;
+  openModal(`<h3>Edit payment ${esc(p.no)}</h3>
+  <p class="small muted" style="margin:0 0 8px">${esc(st.name)} &middot; Roll ${esc(st.roll)} &middot; class ${esc(st.cls)}</p>
+  <p class="small" style="margin:0 0 10px">Use this to correct a mistake. The month-by-month status of this student will change to match.</p>
+  <div class="form-grid">
+    <div><label for="ep_amt">Amount</label><input id="ep_amt" type="number" min="1" value="${p.amount}"></div>
+    <div><label for="ep_date">Date</label><input id="ep_date" type="date" value="${esc(p.date)}"></div>
+    <div><label for="ep_head">Fee type</label><select id="ep_head"><option value="tuition"${p.head !== 'hostel' ? ' selected' : ''}>Tuition fee</option><option value="hostel"${p.head === 'hostel' ? ' selected' : ''}>Hostel fee</option></select></div>
+    <div><label for="ep_mode">Paid by</label>${sel('ep_mode', ['Cash', 'UPI', 'Bank transfer', 'Cheque'], p.mode, '')}</div>
+    <div><label for="ep_ref">UPI / bank reference</label><input id="ep_ref" value="${esc(p.ref || '')}" placeholder="optional"></div>
+    <div><label for="ep_note">Note</label><input id="ep_note" value="${esc(p.note || '')}" placeholder="optional"></div>
+  </div>
+  <div class="foot"><button class="btn" onclick="App.openFee('${p.sid}')">Back</button><button class="btn" style="color:var(--bad)" onclick="App.delPay('${p.id}')">Delete payment</button><button class="btn primary" onclick="App.savePayEdit('${p.id}')">Save changes</button></div>`);
+};
+App.savePayEdit = async id => {
+  const p = db.payments.find(x => x.id === id); if (!p) return;
+  const amount = Number(val('ep_amt'));
+  if (!(amount > 0)) return toast('Enter the amount as a number greater than zero.');
+  const changes = {amount, paid_on:val('ep_date') || p.date, mode:val('ep_mode'), note:val('ep_note').trim(), ref:val('ep_ref').trim(), head:val('ep_head') === 'hostel' ? 'hostel' : 'tuition'};
+  if (CLOUD) {
+    const ok = await cloud(async () => { ck(await sb.from('payments').update({amount:changes.amount, paid_on:changes.paid_on, mode:changes.mode, note:changes.note, ref:changes.ref, head:changes.head}).eq('id', id).select().single()); });
+    if (!ok) return;
+  }
+  Object.assign(p, {amount, date:changes.paid_on, mode:changes.mode, note:changes.note, ref:changes.ref, head:changes.head});
+  if (!CLOUD) save();
+  render(); App.openFee(p.sid); toast('Payment corrected.');
+};
+App.delPay = id => {
+  const p = db.payments.find(x => x.id === id); if (!p) return;
+  ask('Delete the payment ' + p.no + ' of ' + money(p.amount) + '? The student\'s dues will go up again. This cannot be undone.', async () => {
+    if (CLOUD) {
+      const ok = await cloud(async () => { const r = await sb.from('payments').delete().eq('id', id); if (r.error) throw r.error; });
+      if (!ok) return;
+    }
+    db.payments = db.payments.filter(x => x.id !== id);
+    if (!CLOUD) save();
+    render(); App.openFee(p.sid); toast('Payment deleted.');
+  });
 };
 App.receipt = id => pdfReceipt(db.payments.find(p => p.id === id));
 
@@ -2496,7 +2615,7 @@ function feesPage() {
     <p class="small muted" style="margin:0 0 12px">This is the usual fee. To give one student a different fee, open that student's Payments and set the monthly fee there (or when you edit the student).</p>
     <div class="tw"><table><thead><tr><th>Roll</th><th>Student</th><th class="num">Monthly fee</th><th class="num">Hostel</th><th class="num">Paid</th><th>Months due</th><th class="num">Remaining</th><th>Status</th><th></th></tr></thead><tbody>
     ${studs.length ? studs.map((s, i) => { const f = fs[i]; const b = f.fee === 0 ? '<span class="badge b-mute">No fee set</span>' : f.due === 0 ? '<span class="badge b-ok">Paid up</span>' : f.paid > 0 ? '<span class="badge b-warn">Part paid</span>' : '<span class="badge b-bad">Unpaid</span>';
-      return `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b></td><td class="num">${money(f.fee)}${hasOwnFee(s) ? ' <span class="badge b-mute">own</span>' : ''}</td><td class="num">${f.hostel ? money(f.hfee) : '-'}</td><td class="num">${money(f.paid)}</td><td style="white-space:normal;min-width:130px">${f.dueMonths.length ? esc(f.dueMonths.map(m => m.short.slice(0, 3)).join(', ')) : '-'}</td><td class="num">${money(f.due)}</td><td>${b}</td><td class="act"><button class="btn sm" onclick="App.openFee('${s.id}')">Payments</button>${f.due > 0 ? `<button class="btn sm" onclick="App.remindWA('${s.id}')">WhatsApp</button><button class="btn sm" onclick="App.remindSMS('${s.id}')">SMS</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="9" class="empty">This class has no students yet.</td></tr>'}
+      return `<tr><td>${esc(s.roll)}</td><td><b>${esc(s.name)}</b></td><td class="num">${money(f.fee)}${hasOwnFee(s) ? ' <span class="badge b-mute">own</span>' : ''}</td><td class="num">${f.hostel ? money(f.hfee) : '-'}</td><td class="num">${money(f.paid)}</td><td style="white-space:normal;min-width:130px">${f.dueMonths.length ? esc(f.dueMonths.map(m => m.short.slice(0, 3)).join(', ')) : '-'}</td><td class="num">${money(f.due)}</td><td>${b}</td><td class="act"><button class="btn sm primary" onclick="App.quickPay('${s.id}')">Receive</button><button class="btn sm" onclick="App.openFee('${s.id}')">Payments</button>${f.due > 0 ? `<button class="btn sm" onclick="App.remindWA('${s.id}')">WhatsApp</button><button class="btn sm" onclick="App.remindSMS('${s.id}')">SMS</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="9" class="empty">This class has no students yet.</td></tr>'}
     </tbody></table></div></div>`;
 }
 
