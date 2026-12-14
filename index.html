@@ -1022,7 +1022,7 @@ App.setLang = l => {
   closeModal(); render();
 };
 /* photo background: finds the background colour from the edges of the picture and removes the background pixels that touch the edge. Works best when the student stands in front of a plain wall. */
-function photoKeep(d, w, h, tol) {
+function photoKeep(d, w, h, tol, prot) {
   const n = w * h, bgR = [], bgG = [], bgB = [];
   const pick = (x, y) => { const i = (y * w + x) * 4; bgR.push(d[i]); bgG.push(d[i + 1]); bgB.push(d[i + 2]); };
   for (let x = 0; x < w; x++) { pick(x, 0); pick(x, h - 1); }
@@ -1031,7 +1031,7 @@ function photoKeep(d, w, h, tol) {
   const R = med(bgR), G = med(bgG), B = med(bgB);
   const near = i => { const dr = d[i * 4] - R, dg = d[i * 4 + 1] - G, db = d[i * 4 + 2] - B; return dr * dr + dg * dg + db * db <= tol * tol; };
   const bg = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0;
-  const seed = i => { if (!bg[i] && near(i)) { bg[i] = 1; q[qt++] = i; } };
+  const seed = i => { if (!bg[i] && near(i) && !(prot && prot(i % w, (i - i % w) / w))) { bg[i] = 1; q[qt++] = i; } };
   for (let x = 0; x < w; x++) { seed(x); seed((h - 1) * w + x); }
   for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
   while (qh < qt) {
@@ -1046,8 +1046,11 @@ const PHOTO_BG = [['orig', 'Original'], ['white', 'White'], ['sky', 'Sky blue'],
 const PHOTO_BGC = {white:'#ffffff', sky:'#bfe3ff', grey:'#d9d9d9', maroon:'#7a0f1e', gold:'#e9c46a'};
 function bgTools() {
   if (!S.photoRaw) return '';
-  return `<div class="small muted" style="margin:0 0 6px">Background: pick a colour. The student stays and the background is replaced.</div><div class="tools" style="flex-wrap:wrap;margin-bottom:12px">${PHOTO_BG.map(([k, l]) => `<button type="button" class="btn sm ${(S.photoBg || 'orig') === k ? 'primary' : ''}" onclick="App.photoBg('${k}')">${l}</button>`).join('')}</div>`;
+  return `<div class="small muted" style="margin:0 0 6px">Background: pick a colour. The student stays and the background is replaced. Plain wall works best.</div><div class="tools" style="flex-wrap:wrap;margin-bottom:8px">${PHOTO_BG.map(([k, l]) => `<button type="button" class="btn sm ${(S.photoBg || 'orig') === k ? 'primary' : ''}" onclick="App.photoBg('${k}')">${l}</button>`).join('')}</div>
+  <label for="bg_tol" class="small">Background cut strength: ${S.photoTol || 35} (if the face or clothes are cut, move this to a lower number; if background remains, move it higher)</label>
+  <input id="bg_tol" type="range" min="5" max="70" step="1" value="${S.photoTol || 35}" onchange="App.photoTol(this.value)" style="width:100%;margin-bottom:12px">`;
 }
+App.photoTol = v => { S.photoTol = Number(v) || 35; if (S.photoBg) App.photoBg(S.photoBg); };
 App.photoBg = k => {
   if (!S.photoRaw) return;
   S.photoBg = k === 'orig' ? '' : k;
@@ -1056,7 +1059,10 @@ App.photoBg = k => {
   const im = new Image();
   im.onload = () => {
     const c = document.createElement('canvas'); c.width = c.height = 200; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 200, 200);
-    const src = g.getImageData(0, 0, 200, 200), keep = photoKeep(src.data, 200, 200, 55);
+    const src = g.getImageData(0, 0, 200, 200);
+    /* the middle of the photo (face, neck and upper body) is never removed */
+    const prot = (x, y) => ((x - 100) / 56) ** 2 + ((y - 84) / 84) ** 2 <= 1;
+    const keep = photoKeep(src.data, 200, 200, S.photoTol || 35, prot);
     const cut = g.createImageData(200, 200);
     for (let i = 0; i < keep.length; i++) { cut.data[i * 4] = src.data[i * 4]; cut.data[i * 4 + 1] = src.data[i * 4 + 1]; cut.data[i * 4 + 2] = src.data[i * 4 + 2]; cut.data[i * 4 + 3] = keep[i] ? 255 : 0; }
     const fg = document.createElement('canvas'); fg.width = fg.height = 200; fg.getContext('2d').putImageData(cut, 0, 0);
