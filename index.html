@@ -1158,7 +1158,7 @@ function studentForm(s) {
   <div class="tools" style="margin-bottom:12px"><span id="f_photo_pv">${avatarHtml(s.photo ? s : null)}</span>
     <label class="btn" style="margin:0;color:var(--text);font-size:15px">Add / change photo<input type="file" accept="image/*" style="display:none" onchange="App.pickPhoto(event)"></label>
     <button type="button" class="btn sm" onclick="App.rmPhoto()">Remove photo</button></div>
-  <div id="f_bg_tools"></div>
+  <div id="f_bg_tools">${bgTools()}</div>
   <div class="form-grid">
     <div><label for="f_roll">Roll number</label><input id="f_roll" value="${esc(s.roll)}"></div>
     <div><label for="f_name">Full name</label><input id="f_name" value="${esc(s.name)}"></div>
