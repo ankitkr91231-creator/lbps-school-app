@@ -1151,7 +1151,7 @@ App.logout = () => { S.user = null; render(); };
 
 /* students */
 function studentForm(s) {
-  s = s || {}; S.tmpPhoto = s.photo || ''; S.photoRaw = ''; S.photoBg = '';
+  s = s || {}; S.tmpPhoto = s.photo || ''; S.photoRaw = s.photo || ''; S.photoBg = ''; S.photoTol = 35;
   const classes = mgmt() ? db.classes : myClasses();
   return `<h3>${s.id ? 'Edit student' : 'Add student'}</h3>
   <p class="small muted" style="margin:0 0 10px">${s.student_no ? 'Student ID: <b>' + esc(s.student_no) + '</b> (given by the system, used to sign in)' : 'A unique Student ID is given automatically when you save. The student uses it to sign in.'}</p>
