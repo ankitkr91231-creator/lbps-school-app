@@ -2895,7 +2895,173 @@ function drawStudentQr() {
   ['qr_me', 'qr_me_home'].forEach(id => { if (document.getElementById(id)) qrInto(id, st.student_no); });
 }
 const _render0 = render;
-render = function () { _render0(); drawStudentQr(); };
+render = function () { _render0(); drawStudentQr(); drawHelpButton(); };
+/* ---------- Help: a menu-based assistant. No internet and no AI key. Answers come only from this app's records, and each user sees only what their role allows. Hindi and English. ---------- */
+const BOT_NAME = 'Kumar Ankit Kumar';
+const TX = {
+  title:{en:BOT_NAME, hi:BOT_NAME}, intro:{en:BOT_NAME + ': tap a question. Answers come from the records in this app.', hi:BOT_NAME + ': प्रश्न पर टैप करें। उत्तर इसी ऐप के रिकॉर्ड से आते हैं।'},
+  close:{en:'Close', hi:'बंद करें'}, back:{en:'Back', hi:'वापस'}, switchTo:{en:'हिन्दी', hi:'English'},
+  q_fee:{en:'How much fee is due?', hi:'कितनी फीस बाकी है?'}, q_pay:{en:'My payments', hi:'मेरे भुगतान'}, q_att:{en:'My attendance', hi:'मेरी उपस्थिति'},
+  q_res:{en:'My latest result', hi:'मेरा नवीनतम परिणाम'}, q_hw:{en:'Homework', hi:'गृहकार्य'}, q_notice:{en:'Notices', hi:'सूचनाएं'},
+  q_hol:{en:'Holidays', hi:'छुट्टियां'}, q_upi:{en:'How do I pay?', hi:'भुगतान कैसे करें?'}, q_absent:{en:'Who is absent today?', hi:'आज कौन अनुपस्थित है?'},
+  q_unmarked:{en:'Attendance not taken today', hi:'आज उपस्थिति नहीं ली गई'}, q_fees:{en:'Students with fees due', hi:'फीस बाकी वाले छात्र'},
+  q_hw7:{en:'Homework (last 7 days)', hi:'गृहकार्य (पिछले 7 दिन)'},
+  notFound:{en:'Your student record was not found.', hi:'आपका छात्र रिकॉर्ड नहीं मिला।'},
+  allSubjects:{en:'All subjects', hi:'सभी विषय'}, chooseSubject:{en:'Choose a subject', hi:'विषय चुनें'}, last30:{en:'Last 30 days', hi:'पिछले 30 दिन'},
+  noHwSub:{en:'No homework for this subject in the last 30 days.', hi:'पिछले 30 दिनों में इस विषय का गृहकार्य नहीं है।'},
+  monthlyFee:{en:'Monthly fee', hi:'मासिक फीस'}, paid:{en:'Total paid so far', hi:'अब तक कुल जमा'}, dueNow:{en:'Due now', hi:'अभी बाकी'},
+  monthsDue:{en:'Months due', hi:'बाकी महीने'}, none:{en:'None', hi:'कोई नहीं'},
+  payAdvice:{en:'Please pay at the school office, or by UPI. Ask the office for the payment details.', hi:'कृपया स्कूल ऑफिस में या UPI से भुगतान करें। भुगतान का विवरण ऑफिस से पूछें।'},
+  allPaid:{en:'All dues are paid. Thank you.', hi:'सारी फीस जमा है। धन्यवाद।'},
+  noPay:{en:'No payments recorded yet.', hi:'अभी तक कोई भुगतान दर्ज नहीं है।'},
+  noAtt:{en:'No attendance has been recorded yet.', hi:'अभी तक उपस्थिति दर्ज नहीं है।'},
+  attLabel:{en:'Attendance this session', hi:'इस सत्र की उपस्थिति'},
+  attLow:{en:'This is below 75%. Please talk to the class teacher.', hi:'यह 75% से कम है। कृपया कक्षा अध्यापक से बात करें।'},
+  attNote:{en:'Holidays and Sundays are not counted.', hi:'छुट्टियां और रविवार नहीं गिने जाते।'},
+  noMarks:{en:'No marks have been entered yet.', hi:'अभी तक अंक दर्ज नहीं हुए हैं।'},
+  total:{en:'Total', hi:'कुल'}, grade:{en:'Grade', hi:'ग्रेड'}, result:{en:'Result', hi:'परिणाम'}, rank:{en:'Class rank', hi:'कक्षा में स्थान'},
+  notEntered:{en:'not entered', hi:'दर्ज नहीं'}, pass:{en:'Pass', hi:'उत्तीर्ण'}, fail:{en:'Fail', hi:'अनुत्तीर्ण'}, incomplete:{en:'Incomplete', hi:'अधूरा'},
+  noHw:{en:'No homework in the last 7 days.', hi:'पिछले 7 दिनों में कोई गृहकार्य नहीं।'}, due:{en:'due', hi:'जमा की तिथि'},
+  noNotice:{en:'No notices yet.', hi:'अभी कोई सूचना नहीं।'},
+  sundays:{en:'Sundays are', hi:'रविवार'}, holidaysWord:{en:'holidays', hi:'छुट्टियां'}, workingWord:{en:'working days', hi:'कार्यदिवस'},
+  noHol:{en:'No upcoming holidays have been added.', hi:'आगामी छुट्टियां नहीं जोड़ी गईं।'},
+  working:{en:'working day', hi:'कार्यदिवस'}, holiday:{en:'holiday', hi:'छुट्टी'},
+  upiId:{en:'UPI ID', hi:'UPI आईडी'}, nameLabel:{en:'Name', hi:'नाम'},
+  upiAdvice:{en:'Pay by UPI and keep the reference number. Or pay cash at the school office and ask for a receipt.', hi:'UPI से भुगतान करें और रेफ़रेंस नंबर संभाल कर रखें। या स्कूल ऑफिस में नकद दें और रसीद लें।'},
+  noUpi:{en:'Ask the school office for the payment details.', hi:'भुगतान का विवरण स्कूल ऑफिस से पूछें।'},
+  todayHoliday:{en:'Today is a holiday', hi:'आज छुट्टी है'}, classLabel:{en:'Class', hi:'कक्षा'},
+  notTaken:{en:'attendance not taken yet', hi:'उपस्थिति अभी नहीं ली गई'}, nobody:{en:'nobody absent', hi:'कोई अनुपस्थित नहीं'},
+  roll:{en:'roll', hi:'रोल'}, noClasses:{en:'No classes found.', hi:'कोई कक्षा नहीं मिली।'},
+  allTaken:{en:'Attendance is taken for every class today.', hi:'आज हर कक्षा की उपस्थिति ली जा चुकी है।'},
+  noDues:{en:'No dues in your classes.', hi:'आपकी कक्षाओं में कोई बाकी फीस नहीं।'},
+  dueCount:{en:'student(s) have dues. Total', hi:'छात्रों की फीस बाकी है। कुल'},
+  showing:{en:'Showing 20 of', hi:'20 दिखाए जा रहे हैं, कुल'},
+  fullList:{en:'Open Fees and payments for the full list.', hi:'पूरी सूची के लिए फीस और भुगतान खोलें।'},
+  loadError:{en:'Sorry, this answer could not be loaded. Please try again.', hi:'क्षमा करें, यह उत्तर नहीं आ सका। फिर से कोशिश करें।'},
+};
+const hl = () => S.helpLang || (S.user && S.user.role === 'student' && ((db.students.find(x => x.id === S.user.sid) || {}).lang === 'hi') ? 'hi' : 'en');
+const T = k => (TX[k] && TX[k][hl()]) || (TX[k] && TX[k].en) || k;
+function helpQs() {
+  if (S.user.role === 'student') return [['fee', T('q_fee')], ['pay', T('q_pay')], ['att', T('q_att')], ['res', T('q_res')], ['hw', T('q_hw')], ['notice', T('q_notice')], ['hol', T('q_hol')], ['upi', T('q_upi')]].map(([k, l]) => [k, l]);
+  return [['absent', T('q_absent')], ['unmarked', T('q_unmarked')], ['fees', T('q_fees')], ['hw', T('q_hw7')], ['notice', T('q_notice')], ['hol', T('q_hol')]];
+}
+function helpClasses(st) {
+  if (st) return [st.cls];
+  return isMgmt(S.user) ? db.classes.slice() : (S.user.classes || []).slice();
+}
+const helpLine = t => `<div style="padding:6px 0;border-bottom:1px solid #3333">${t}</div>`;
+const helpNone = t => `<p class="muted" style="margin:8px 0">${esc(t)}</p>`;
+const HELP = {
+  fee() {
+    const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
+    const f = feeOf(st);
+    return helpLine(`${T('monthlyFee')}: <b>${money(f.fee + f.hfee)}</b>`) + helpLine(`${T('paid')}: <b>${money(f.paid)}</b>`) + helpLine(`${T('dueNow')}: <b style="color:${f.due > 0 ? 'var(--bad)' : 'inherit'}">${money(f.due)}</b>`) + helpLine(`${T('monthsDue')}: ${esc(f.dueMonths.map(m => m.name).join(', ') || T('none'))}`) + (f.due > 0 ? `<p style="margin:8px 0 0">${T('payAdvice')}</p>` : `<p style="margin:8px 0 0">${T('allPaid')}</p>`);
+  },
+  pay() {
+    const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
+    const list = db.payments.filter(p => p.sid === st.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+    return list.length ? list.map(p => helpLine(`${fmtDate(p.date)} &middot; <b>${money(p.amount)}</b> &middot; ${esc(p.mode)} &middot; ${esc(p.no)}${p.head === 'hostel' ? (hl() === 'hi' ? ' (हॉस्टल)' : ' (hostel)') : ''}`)).join('') : helpNone(T('noPay'));
+  },
+  att() {
+    const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
+    const pct = attPct(st.id);
+    if (pct === null) return helpNone(T('noAtt'));
+    return helpLine(`${T('attLabel')}: <b>${pct}%</b>`) + (pct < 75 ? `<p style="margin:8px 0 0">${T('attLow')}</p>` : `<p style="margin:8px 0 0">${T('attNote')}</p>`);
+  },
+  res() {
+    const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
+    const ex = db.exams.slice().reverse().find(e => { const r = calc(e.id, st.id); return r && r.entered > 0; });
+    if (!ex) return helpNone(T('noMarks'));
+    const r = calc(ex.id, st.id), rk = rankOf(ex.id, st);
+    const res = r.result === 'Pass' ? T('pass') : r.result === 'Fail' ? T('fail') : T('incomplete');
+    return `<b>${esc(ex.name)}</b>` + helpLine(`${T('total')}: <b>${r.total}</b> / ${r.max} (${Math.round(r.pct)}%)`) + helpLine(`${T('grade')}: <b>${esc(r.grade)}</b> &middot; ${T('result')}: <b>${res}</b>${rk ? ' &middot; ' + T('rank') + ': ' + rk : ''}`) + r.rows.map(x => helpLine(`${esc(x.sub)}: ${x.mark === null ? T('notEntered') : x.mark + ' / ' + x.max}`)).join('');
+  },
+  hw(sub, days) {
+    const cls = helpClasses(db.students.find(x => x.id === S.user.sid)), from = addDays(today(), -(days || 7));
+    const list = db.hw.filter(h => cls.includes(h.cls) && h.date >= from && (!sub || (h.subject || '') === sub)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
+    return list.length ? list.map(h => helpLine(`${fmtDate(h.date)} &middot; <b>${esc(h.subject || '')}</b> &middot; ${esc(h.title || '')}${h.due ? ' <span class="muted">(' + T('due') + ' ' + fmtDate(h.due) + ')</span>' : ''}`)).join('') : helpNone(sub ? T('noHwSub') : T('noHw'));
+  },
+  notice() {
+    const list = (db.notices || []).filter(noticeVisible).slice(0, 6);
+    return list.length ? list.map(n => helpLine(`<span class="muted small">${fmtDate(n.date)}</span><br><b>${esc(n.title)}</b><br>${esc(String(n.body || '').slice(0, 220))}`)).join('') : helpNone(T('noNotice'));
+  },
+  hol() {
+    const sc = db.school || {}, list = (sc.holidays || []).filter(h => h.d >= today()).slice(0, 12);
+    return helpLine(`${T('sundays')} <b>${sc.sundayOff !== false ? T('holidaysWord') : T('workingWord')}</b>.`) + (list.length ? list.map(h => helpLine(`${fmtDate(h.d)} &middot; ${esc(h.n)}${h.w ? ' <span class="badge b-ok">' + T('working') + '</span>' : ' <span class="badge b-mute">' + T('holiday') + '</span>'}`)).join('') : helpNone(T('noHol')));
+  },
+  upi() {
+    const sc = db.school || {};
+    return sc.upi ? helpLine(`${T('upiId')}: <b>${esc(sc.upi)}</b>`) + helpLine(`${T('nameLabel')}: ${esc(sc.upn || sc.name || '')}`) + `<p style="margin:8px 0 0">${T('upiAdvice')}</p>` : helpNone(T('noUpi'));
+  },
+  absent() {
+    if (holidayOf(today())) return helpNone(`${T('todayHoliday')} (${holidayOf(today())}).`);
+    return helpClasses(null).map(c => {
+      const rec = db.attendance[today() + '|' + c];
+      if (!rec) return helpLine(`${T('classLabel')} ${esc(c)}: <span class="muted">${T('notTaken')}</span>`);
+      const ab = db.students.filter(s => s.cls === c && rec[s.id] === 'A').sort((a, b) => String(a.roll).localeCompare(String(b.roll), undefined, {numeric: true}));
+      return helpLine(`${T('classLabel')} ${esc(c)}: ` + (ab.length ? ab.map(s => `${esc(s.name)} (${T('roll')} ${esc(s.roll)})`).join(', ') : T('nobody')));
+    }).join('') || helpNone(T('noClasses'));
+  },
+  unmarked() {
+    if (holidayOf(today())) return helpNone(`${T('todayHoliday')} (${holidayOf(today())}).`);
+    const cls = helpClasses(null).filter(c => !db.attendance[today() + '|' + c]);
+    return cls.length ? cls.map(c => helpLine(`${T('classLabel')} ${esc(c)}: ${T('notTakenShort')}`)).join('') : helpNone(T('allTaken'));
+  },
+  fees() {
+    const rows = db.students.filter(s => helpClasses(null).includes(s.cls)).map(s => ({s, due:feeOf(s).due})).filter(x => x.due > 0).sort((a, b) => b.due - a.due);
+    if (!rows.length) return helpNone(T('noDues'));
+    return helpLine(`<b>${rows.length}</b> ${T('dueCount')}: <b>${money(rows.reduce((a, x) => a + x.due, 0))}</b>`) + rows.slice(0, 20).map(x => helpLine(`${esc(x.s.name)} (${T('classLabel')} ${esc(x.s.cls)}) &middot; <b>${money(x.due)}</b>`)).join('') + (rows.length > 20 ? helpNone(`${T('showing')} ${rows.length}. ${T('fullList')}`) : '');
+  },
+};
+App.help = () => {
+  S.helpKey = '';
+  const qs = helpQs();
+  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0">${T('title')}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
+  <p class="small muted" style="margin:6px 0 10px">${T('intro')}</p>
+  <div style="display:grid;gap:8px">${qs.map(([k, l]) => `<button class="btn" style="text-align:left" onclick="App.helpAnswer('${k}')">${esc(l)}</button>`).join('')}</div>
+  <div class="foot"><button class="btn" onclick="closeModal()">${T('close')}</button></div>`);
+};
+App.hwPick = () => {
+  const cls = helpClasses(db.students.find(x => x.id === S.user.sid)), from = addDays(today(), -30);
+  const subs = [...new Set(db.hw.filter(h => cls.includes(h.cls) && h.date >= from).map(h => h.subject || '').filter(Boolean))].sort();
+  S.helpKey = 'hw';
+  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0">${T('q_hw')}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
+  <p class="small muted" style="margin:6px 0 10px">${T('chooseSubject')} (${T('last30')})</p>
+  <div style="display:grid;gap:8px">${[''].concat(subs).map(sb => `<button class="btn" style="text-align:left" onclick="App.hwShow('${esc(sb).replace(/'/g, '')}')">${sb ? esc(sb) : T('allSubjects')}</button>`).join('') || helpNone(T('noHw'))}</div>
+  <div class="foot"><button class="btn" onclick="App.help()">${T('back')}</button><button class="btn primary" onclick="closeModal()">${T('close')}</button></div>`);
+};
+App.hwShow = sub => {
+  const st = db.students.find(x => x.id === S.user.sid);
+  const cls = helpClasses(st), from = addDays(today(), -30);
+  const list = db.hw.filter(h => cls.includes(h.cls) && h.date >= from && (!sub || (h.subject || '') === sub)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0">${esc(sub || T('allSubjects'))}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
+  <p class="small muted" style="margin:6px 0 10px">${T('last30')}</p>
+  <div style="margin:4px 0">${list.length ? list.map(h => helpLine(`${fmtDate(h.date)} &middot; <b>${esc(h.subject || '')}</b><br>${esc(h.title || '')}${h.body ? '<br><span class="small">' + esc(String(h.body).slice(0, 300)) + '</span>' : ''}${h.due ? '<br><span class="muted small">' + T('due') + ': ' + fmtDate(h.due) + '</span>' : ''}`)).join('') : helpNone(sub ? T('noHwSub') : T('noHw'))}</div>
+  <div class="foot"><button class="btn" onclick="App.hwPick()">${T('back')}</button><button class="btn primary" onclick="closeModal()">${T('close')}</button></div>`);
+};
+App.helpLang = () => { S.helpLang = hl() === 'hi' ? 'en' : 'hi'; if (S.helpKey) App.helpAnswer(S.helpKey); else App.help(); };
+App.helpAnswer = k => {
+  if (k === 'hw') return App.hwPick();
+  const q = helpQs().find(x => x[0] === k), fn = HELP[k];
+  if (!fn) return App.help();
+  S.helpKey = k;
+  let body; try { body = fn(); } catch (e) { body = helpNone(T('loadError')); }
+  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0">${esc(q ? q[1] : T('title'))}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
+  <div style="margin:8px 0">${body}</div>
+  <div class="foot"><button class="btn" onclick="App.help()">${T('back')}</button><button class="btn primary" onclick="closeModal()">${T('close')}</button></div>`);
+};
+function drawHelpButton() {
+  let b = document.getElementById('help_fab');
+  if (!S.user) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'help_fab'; b.type = 'button'; b.className = 'btn primary';
+    b.style.cssText = 'position:fixed;right:14px;bottom:84px;z-index:50;border-radius:999px;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+    b.textContent = BOT_NAME;
+    b.onclick = () => App.help();
+    document.body.appendChild(b);
+  }
+}
 /* ---------- holidays: add, remove, Sundays on or off ---------- */
 App.addHoliday = () => {
   const from = (($('#h_d') || {}).value || ''), to = (($('#h_to') || {}).value || from), n = (($('#h_n') || {}).value || '').trim();
