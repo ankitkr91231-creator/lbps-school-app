@@ -2898,6 +2898,7 @@ const _render0 = render;
 render = function () { _render0(); drawStudentQr(); drawHelpButton(); };
 /* ---------- Help: a menu-based assistant. No internet and no AI key. Answers come only from this app's records, and each user sees only what their role allows. Hindi and English. ---------- */
 const BOT_NAME = 'Kumar Ankit Kumar';
+const BOT_PIC = 'data:image/jpeg;base64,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';
 const TX = {
   title:{en:BOT_NAME, hi:BOT_NAME}, intro:{en:BOT_NAME + ': tap a question. Answers come from the records in this app.', hi:BOT_NAME + ': प्रश्न पर टैप करें। उत्तर इसी ऐप के रिकॉर्ड से आते हैं।'},
   close:{en:'Close', hi:'बंद करें'}, back:{en:'Back', hi:'वापस'}, switchTo:{en:'हिन्दी', hi:'English'},
@@ -2907,6 +2908,7 @@ const TX = {
   q_unmarked:{en:'Attendance not taken today', hi:'आज उपस्थिति नहीं ली गई'}, q_fees:{en:'Students with fees due', hi:'फीस बाकी वाले छात्र'},
   q_hw7:{en:'Homework (last 7 days)', hi:'गृहकार्य (पिछले 7 दिन)'},
   notFound:{en:'Your student record was not found.', hi:'आपका छात्र रिकॉर्ड नहीं मिला।'},
+  mood:{en:'Expression', hi:'भाव'}, moodSmile:{en:'Smile', hi:'मुस्कान'}, moodSad:{en:'Sad', hi:'उदास'}, moodAngry:{en:'Angry', hi:'गुस्सा'},
   allSubjects:{en:'All subjects', hi:'सभी विषय'}, chooseSubject:{en:'Choose a subject', hi:'विषय चुनें'}, last30:{en:'Last 30 days', hi:'पिछले 30 दिन'},
   noHwSub:{en:'No homework for this subject in the last 30 days.', hi:'पिछले 30 दिनों में इस विषय का गृहकार्य नहीं है।'},
   monthlyFee:{en:'Monthly fee', hi:'मासिक फीस'}, paid:{en:'Total paid so far', hi:'अब तक कुल जमा'}, dueNow:{en:'Due now', hi:'अभी बाकी'},
@@ -2954,7 +2956,7 @@ const helpNone = t => `<p class="muted" style="margin:8px 0">${esc(t)}</p>`;
 const HELP = {
   fee() {
     const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
-    const f = feeOf(st);
+    const f = feeOf(st); setBotMood(f.due > 0 ? 'sad' : 'smile');
     return helpLine(`${T('monthlyFee')}: <b>${money(f.fee + f.hfee)}</b>`) + helpLine(`${T('paid')}: <b>${money(f.paid)}</b>`) + helpLine(`${T('dueNow')}: <b style="color:${f.due > 0 ? 'var(--bad)' : 'inherit'}">${money(f.due)}</b>`) + helpLine(`${T('monthsDue')}: ${esc(f.dueMonths.map(m => m.name).join(', ') || T('none'))}`) + (f.due > 0 ? `<p style="margin:8px 0 0">${T('payAdvice')}</p>` : `<p style="margin:8px 0 0">${T('allPaid')}</p>`);
   },
   pay() {
@@ -2964,7 +2966,7 @@ const HELP = {
   },
   att() {
     const st = db.students.find(x => x.id === S.user.sid); if (!st) return helpNone(T('notFound'));
-    const pct = attPct(st.id);
+    const pct = attPct(st.id); if (pct !== null) setBotMood(pct < 75 ? 'sad' : 'smile');
     if (pct === null) return helpNone(T('noAtt'));
     return helpLine(`${T('attLabel')}: <b>${pct}%</b>`) + (pct < 75 ? `<p style="margin:8px 0 0">${T('attLow')}</p>` : `<p style="margin:8px 0 0">${T('attNote')}</p>`);
   },
@@ -3016,8 +3018,9 @@ const HELP = {
 App.help = () => {
   S.helpKey = '';
   const qs = helpQs();
-  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0">${T('title')}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
-  <p class="small muted" style="margin:6px 0 10px">${T('intro')}</p>
+  openModal(`<div class="tools" style="justify-content:space-between"><h3 style="margin:0;display:flex;align-items:center;gap:8px"><img src="${BOT_PIC}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">${T('title')}</h3><button class="btn sm" onclick="App.helpLang()">${T('switchTo')}</button></div>
+  <p class="small muted" style="margin:6px 0 6px">${T('intro')}</p>
+  <div class="tools" style="margin:0 0 10px;flex-wrap:wrap"><span class="small muted">${T('mood')}:</span><button class="btn sm ${botMood() === 'smile' ? 'primary' : ''}" onclick="App.botMoodSet('smile')">${T('moodSmile')}</button><button class="btn sm ${botMood() === 'sad' ? 'primary' : ''}" onclick="App.botMoodSet('sad')">${T('moodSad')}</button><button class="btn sm ${botMood() === 'angry' ? 'primary' : ''}" onclick="App.botMoodSet('angry')">${T('moodAngry')}</button></div>
   <div style="display:grid;gap:8px">${qs.map(([k, l]) => `<button class="btn" style="text-align:left" onclick="App.helpAnswer('${k}')">${esc(l)}</button>`).join('')}</div>
   <div class="foot"><button class="btn" onclick="closeModal()">${T('close')}</button></div>`);
 };
@@ -3050,17 +3053,60 @@ App.helpAnswer = k => {
   <div style="margin:8px 0">${body}</div>
   <div class="foot"><button class="btn" onclick="App.help()">${T('back')}</button><button class="btn primary" onclick="closeModal()">${T('close')}</button></div>`);
 };
+/* running figure at the bottom of the screen: tap it to open the chat. Expression: smile, sad or angry. */
+const BOT_CSS = `
+#bot_runner{position:fixed;left:0;bottom:70px;z-index:40;width:80px;height:60px;cursor:pointer;animation:botRun 16s linear infinite;}
+#bot_runner svg{display:block;overflow:visible;}
+#bot_runner svg g{transform-box:view-box;}
+#bot_runner .bot-leg-a{transform-origin:37px 42px;animation:botLegA .42s ease-in-out infinite alternate;}
+#bot_runner .bot-leg-b{transform-origin:43px 42px;animation:botLegB .42s ease-in-out infinite alternate;}
+#bot_runner .bot-arm-a{transform-origin:31px 26px;animation:botArmA .42s ease-in-out infinite alternate;}
+#bot_runner .bot-arm-b{transform-origin:49px 26px;animation:botArmB .42s ease-in-out infinite alternate;}
+#bot_runner .m-smile,#bot_runner .m-sad,#bot_runner .m-angry{display:none;}
+#bot_runner.mood-smile .m-smile,#bot_runner.mood-sad .m-sad,#bot_runner.mood-angry .m-angry{display:inline;}
+@keyframes botRun{0%{transform:translateX(0) scaleX(1)}49%{transform:translateX(calc(100vw - 90px)) scaleX(1)}50%{transform:translateX(calc(100vw - 90px)) scaleX(-1)}99%{transform:translateX(0) scaleX(-1)}100%{transform:translateX(0) scaleX(1)}}
+@keyframes botLegA{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@keyframes botLegB{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
+@keyframes botArmA{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
+@keyframes botArmB{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
+@media (prefers-reduced-motion: reduce){#bot_runner,#bot_runner *{animation:none !important;}}`;
+function botMood() {
+  if (S.botMood) return S.botMood;
+  let m = 'smile'; try { m = localStorage.getItem('lbps_bot_mood') || 'smile'; } catch (e) {}
+  return ['smile', 'sad', 'angry'].includes(m) ? m : 'smile';
+}
+function setBotMood(m) {
+  S.botMood = m;
+  try { localStorage.setItem('lbps_bot_mood', m); } catch (e) {}
+  const b = document.getElementById('bot_runner'); if (b) b.className = 'mood-' + m;
+}
+App.botMoodSet = m => { setBotMood(m); App.help(); };
+const BOT_SVG = () => `<svg viewBox="0 0 80 60" width="80" height="60" aria-hidden="true">
+<defs><clipPath id="bot_head_clip"><circle cx="40" cy="13" r="11"/></clipPath></defs>
+<g class="bot-leg-a"><path d="M37 42 L33 56" stroke="#2b3a67" stroke-width="5" stroke-linecap="round"/></g>
+<g class="bot-leg-b"><path d="M43 42 L47 56" stroke="#2b3a67" stroke-width="5" stroke-linecap="round"/></g>
+<path d="M30 24 Q40 20 50 24 L48 43 Q40 45 32 43 Z" fill="#f4a7b9"/>
+<g class="bot-arm-a"><path d="M31 26 L23 37" stroke="#e8a06a" stroke-width="4.5" stroke-linecap="round"/></g>
+<g class="bot-arm-b"><path d="M49 26 L57 37" stroke="#e8a06a" stroke-width="4.5" stroke-linecap="round"/></g>
+<image href="${BOT_PIC}" x="29" y="2" width="22" height="22" preserveAspectRatio="xMidYMid slice" clip-path="url(#bot_head_clip)"/>
+<g class="m-smile"><path d="M36 17 Q40 20.5 44 17" stroke="#5a1a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>
+<g class="m-sad"><path d="M36 19.5 Q40 16 44 19.5" stroke="#5a1a1a" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>
+<g class="m-angry"><path d="M36 18.5 L44 18.5" stroke="#5a1a1a" stroke-width="1.6" stroke-linecap="round"/><path d="M32 7.5 L38 9.5 M48 7.5 L42 9.5" stroke="#2a1a10" stroke-width="1.6" stroke-linecap="round"/></g>
+</svg>`;
 function drawHelpButton() {
-  let b = document.getElementById('help_fab');
-  if (!S.user) { if (b) b.remove(); return; }
+  if (!S.user) { const o = document.getElementById('bot_runner'); if (o) o.remove(); return; }
+  if (!document.getElementById('bot_style')) { const st = document.createElement('style'); st.id = 'bot_style'; st.textContent = BOT_CSS; document.head.appendChild(st); }
+  const old = document.getElementById('help_fab'); if (old) old.remove();
+  let b = document.getElementById('bot_runner');
   if (!b) {
-    b = document.createElement('button');
-    b.id = 'help_fab'; b.type = 'button'; b.className = 'btn primary';
-    b.style.cssText = 'position:fixed;right:14px;bottom:84px;z-index:50;border-radius:999px;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.35)';
-    b.textContent = BOT_NAME;
+    b = document.createElement('div'); b.id = 'bot_runner'; b.setAttribute('role', 'button'); b.tabIndex = 0;
+    b.title = BOT_NAME; b.setAttribute('aria-label', BOT_NAME);
+    b.innerHTML = BOT_SVG();
     b.onclick = () => App.help();
+    b.onkeydown = e => { if (e.key === 'Enter') App.help(); };
     document.body.appendChild(b);
   }
+  b.className = 'mood-' + botMood();
 }
 /* ---------- holidays: add, remove, Sundays on or off ---------- */
 App.addHoliday = () => {
