@@ -622,11 +622,11 @@ function seedData() {
 }
 function emptyDb() {
   return {school:{name:'Lord Buddha Public School', address:'Tajpur and Dharmpur Chowk, Samastipur, Bihar - 848101', session:'', principal:'Principal', currency:'Rs.'},
-    classes:[], subjects:[], users:[], students:[], exams:[], marks:{}, attendance:{}, staffAtt:{}, hw:[], fees:{}, payments:[], ranks:{}, notices:[], perf:{}};
+    classes:[], subjects:[], users:[], students:[], exams:[], marks:{}, attendance:{}, staffAtt:{}, hw:[], lessons:[], fees:{}, payments:[], ranks:{}, notices:[], perf:{}};
 }
 function load() {
   if (CLOUD) return emptyDb();
-  try { const raw = store && store.getItem('sms_db_v2'); if (raw) { const d = JSON.parse(raw); d.notices = d.notices || []; d.perf = d.perf || {}; d.staffAtt = d.staffAtt || {}; d.hw = d.hw || []; if (!d.fmv) { Object.keys(d.fees || {}).forEach(k => d.fees[k] = Math.round(d.fees[k] / 12)); d.fmv = 2; } d.payments.forEach(p => { p.months = p.months || []; }); d.students.forEach(s => { if (!s.student_no) s.student_no = nextStudentNo(d.students); }); return d; } } catch (e) {}
+  try { const raw = store && store.getItem('sms_db_v2'); if (raw) { const d = JSON.parse(raw); d.notices = d.notices || []; d.perf = d.perf || {}; d.staffAtt = d.staffAtt || {}; d.hw = d.hw || []; d.lessons = d.lessons || []; if (!d.fmv) { Object.keys(d.fees || {}).forEach(k => d.fees[k] = Math.round(d.fees[k] / 12)); d.fmv = 2; } d.payments.forEach(p => { p.months = p.months || []; }); d.students.forEach(s => { if (!s.student_no) s.student_no = nextStudentNo(d.students); }); return d; } } catch (e) {}
   return seedData();
 }
 let settingsSnap = '';
@@ -1791,6 +1791,8 @@ async function cloudLoad() {
   d.staffAtt = {}; (sattRows || []).forEach(x => { (d.staffAtt[x.att_date] = d.staffAtt[x.att_date] || {})[x.user_id] = x.status; });
   d.perf = {}; (perfs || []).forEach(x => { (d.perf[x.student_id] = d.perf[x.student_id] || {})[x.perf_date] = {r:x.rating, n:x.remark || '', by:x.by_name || ''}; });
   const plan = {}; (plans || []).forEach(x => { plan[x.student_id] = x; }); d.students.forEach(x => { const q = plan[x.id]; if (q) { if (q.monthly !== null && q.monthly !== undefined) x.mfee = Number(q.monthly); x.hostel = !!q.hostel; if (q.hostel_fee !== null && q.hostel_fee !== undefined) x.hfee = Number(q.hostel_fee); } });
+  const les = await sb.from('lessons').select('*').order('lesson_date', {ascending:false}).limit(3000);
+  d.lessons = les.error ? [] : (les.data || []).map(x => ({id:x.id, cls:x.cls, subject:x.subject, date:x.lesson_date, title:x.title || '', body:x.body || '', by:x.by_name || '', nfiles:x.file_count || 0}));
   db = d; settingsSnap = snapSettings();
 }
 async function cloudBoot(authUser) {
@@ -2201,9 +2203,9 @@ const ico = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS
 function tile(page, label, icon) { return `<button class="tile" onclick="App.go('${page}')"><span class="ti">${ico(icon)}</span>${esc(label)}</button>`; }
 function round(page, label, icon, sub) { return `<button onclick="App.go('${page}')"><span class="rc">${ico(icon)}</span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
 const TILES = {
-  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['scan','Scan student','card'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['settings','Settings','gear']],
-  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['scan','Scan student','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
-  student: [['hw','Homework','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
+  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['scan','Scan student','card'], ['fees','Fees','rupee'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['analytics','Analytics','chart'], ['settings','Settings','gear']],
+  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['scan','Scan student','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
+  student: [['hw','Homework','book'], ['lessons','Lessons','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
 };
 TILES.principal = TILES.admin;
 const LOCKK = 'lbps_lock';
@@ -2309,14 +2311,14 @@ function bottomBar() {
   return `<nav class="bottombar" aria-label="Quick menu">${items.map(i => `<button class="${S.page === i[0] ? 'on' : ''}" onclick="App.go('${i[0]}')">${ico(i[2])}${i[1]}</button>`).join('')}<button onclick="App.logout()">${ico('logout')}Logout</button></nav>`;
 }
 const NAV = {
-  admin: [['home', 'Home'], ['scan', 'Scan student'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
+  admin: [['home', 'Home'], ['scan', 'Scan student'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['analytics', 'Analytics'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
   principal: null,
-  teacher: [['home', 'Home'], ['scan', 'Scan student'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
-  student: [['home', 'Home'], ['hw', 'Homework'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
+  teacher: [['home', 'Home'], ['scan', 'Scan student'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
+  student: [['home', 'Home'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
 };
 NAV.principal = NAV.admin;
 function shell() {
-  const u = S.user, pages = {scan:scanPage, activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage};
+  const u = S.user, pages = {scan:scanPage, activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage, lessons:lessonsPage, analytics:analyticsPage};
   if (!NAV[u.role].some(n => n[0] === S.page)) S.page = 'home';
   return `<header class="top"><span class="brand"><span class="logo-badge"><img src="${logoSrc()}" alt=""></span><span class="brand-name">${esc(db.school.name)}</span></span>
     <span class="who"><span class="nm">${esc(u.name)}</span><span class="role">${esc(u.role)}</span>${deferredInstall ? '<button id="installBtn" class="btn sm" onclick="App.install()">Install app</button>' : ''}<button class="btn sm" onclick="App.logout()">Sign out</button></span></header>
@@ -3109,6 +3111,133 @@ function drawHelpButton() {
     document.body.appendChild(b);
   }
   b.className = 'mood-' + botMood();
+}
+/* ---------- lessons: notes and files for each subject ---------- */
+function lsPv() { return (S.lsFiles || []).map((f, i) => `<span class="chip">${f.type === 'application/pdf' ? 'PDF' : 'Picture'}: ${esc(f.name)} <button type="button" class="btn sm" onclick="App.lsRm(${i})" aria-label="Remove file">&times;</button></span>`).join(' '); }
+App.lsRm = i => { S.lsFiles.splice(i, 1); const pv = $('#ls_pv'); if (pv) pv.innerHTML = lsPv(); };
+App.lsPick = ev => {
+  const files = Array.from(ev.target.files || []); ev.target.value = ''; S.lsFiles = S.lsFiles || [];
+  const add = f => { if (S.lsFiles.length >= 3) return toast('Only 3 files can be added to one lesson.'); S.lsFiles.push(f); const pv = $('#ls_pv'); if (pv) pv.innerHTML = lsPv(); };
+  files.forEach(f => {
+    const rd = new FileReader();
+    if (f.type === 'application/pdf') {
+      if (f.size > 1.5 * 1024 * 1024) return toast('This PDF is too big. Please use a PDF under 1.5 MB.');
+      rd.onload = () => add({name:f.name, type:'application/pdf', data:rd.result}); rd.readAsDataURL(f);
+    } else if (/^image\//.test(f.type)) {
+      rd.onload = () => {
+        const im = new Image();
+        im.onload = () => { const k = Math.min(1, 1280 / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); add({name:f.name.replace(/\.[^.]+$/, '') + '.jpg', type:'image/jpeg', data:c.toDataURL('image/jpeg', 0.7)}); };
+        im.onerror = () => toast('That file is not a readable picture.');
+        im.src = rd.result;
+      };
+      rd.readAsDataURL(f);
+    } else toast('Only pictures and PDF files can be added.');
+  });
+};
+function lsCard(l, canDel) {
+  return `<div class="hw"><div class="tools" style="justify-content:space-between"><b>${esc(l.subject)}${l.title ? ': ' + esc(l.title) : ''}</b><span class="small muted">${fmtDate(l.date)}</span></div>${l.body ? `<div class="small" style="white-space:pre-wrap;margin-top:4px">${esc(l.body)}</div>` : ''}<div class="tools" style="margin-top:6px"><button class="btn sm" onclick="App.lessonOpen('${l.id}')">${l.nfiles ? 'Open files (' + l.nfiles + ')' : 'Open'}</button>${canDel ? `<button class="btn sm" onclick="App.delLesson('${l.id}')">Delete</button>` : ''}</div></div>`;
+}
+function lessonsPage() {
+  const u = S.user;
+  if (u.role === 'student') {
+    const st = db.students.find(x => x.id === u.sid); if (!st) return '<div class="card">Your student record was not found.</div>';
+    const list = db.lessons.filter(l => l.cls === st.cls);
+    const subs = [...new Set([...db.subjects, ...list.map(l => l.subject)])];
+    return `<div class="head"><h2>Lessons</h2></div>` + (subs.length ? subs.map(sb => { const ls = list.filter(l => l.subject === sb); return `<div class="card"><h3 style="margin-bottom:6px">${esc(sb)}</h3>${ls.length ? ls.map(l => lsCard(l, false)).join('') : '<p class="muted small" style="margin:0">No lessons yet.</p>'}</div>`; }).join('') : '<div class="card"><p class="muted">No lessons yet.</p></div>');
+  }
+  const cpick = classPicker();
+  if (!S.cls) return '<div class="card">No class is assigned to your account.</div>';
+  S.lsFiles = S.lsFiles || [];
+  const list = db.lessons.filter(l => l.cls === S.cls).sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="head"><h2>Lessons</h2><div class="tools">${cpick}</div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Add a lesson</h3>
+    <div class="form-grid"><div><label for="ls_sub">Subject</label>${sel('ls_sub', db.subjects, db.subjects[0] || '', '')}</div><div><label for="ls_title">Lesson title</label><input id="ls_title" maxlength="120" placeholder="e.g. Chapter 3: Plants"></div></div>
+    <label for="ls_body">Notes for students (optional)</label><textarea id="ls_body" maxlength="3000" placeholder="Short notes or instructions"></textarea>
+    <div class="tools" style="margin-top:8px"><label class="btn" style="margin:0;color:var(--text);font-size:15px">Add picture or PDF<input type="file" accept="image/*,application/pdf" multiple style="display:none" onchange="App.lsPick(event)"></label><span class="small muted">Up to 3 files. PDF up to 1.5 MB.</span></div>
+    <div id="ls_pv" style="margin-top:6px">${lsPv()}</div>
+    <div style="margin-top:10px"><button class="btn primary" onclick="App.postLesson()">Post lesson</button></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Lessons for class ${esc(S.cls)}</h3>${list.length ? list.map(l => lsCard(l, true)).join('') : '<p class="muted">No lessons posted yet.</p>'}</div>`;
+}
+App.postLesson = async () => {
+  const sub = val('ls_sub'), title = val('ls_title').trim(), body = val('ls_body').trim(), files = (S.lsFiles || []).slice();
+  if (!sub) return toast('Choose a subject.');
+  if (!title && !body && !files.length) return toast('Write the lesson or add a picture or PDF.');
+  const date = today();
+  if (CLOUD) {
+    let row = null;
+    const ok = await cloud(async () => {
+      row = ck(await sb.from('lessons').insert({cls:S.cls, subject:sub, lesson_date:date, title, body, by_name:S.user.name, file_count:files.length}).select().single());
+      if (files.length) {
+        const r = await sb.from('lesson_files').insert(files.map(f => ({lesson_id:row.id, name:f.name, mime:f.type, data:f.data})));
+        if (r.error) { await sb.from('lessons').delete().eq('id', row.id); throw r.error; }
+      }
+    });
+    if (!ok) return;
+    db.lessons.unshift({id:row.id, cls:S.cls, subject:sub, date, title, body, by:S.user.name, files, nfiles:files.length});
+  } else {
+    db.lessons.unshift({id:'l' + uid(), cls:S.cls, subject:sub, date, title, body, by:S.user.name, files, nfiles:files.length});
+    save();
+  }
+  S.lsFiles = []; render(); toast('Lesson posted.');
+};
+App.lessonOpen = async id => {
+  const l = db.lessons.find(x => x.id === id); if (!l) return;
+  let files = l.files || (CLOUD ? null : []);
+  if (!files && CLOUD) {
+    let rows = [];
+    if (!(await cloud(async () => { rows = ck(await sb.from('lesson_files').select('*').eq('lesson_id', id).order('created_at')); }))) return;
+    files = rows.map(r => ({name:r.name, type:r.mime, data:r.data})); l.files = files;
+  }
+  openModal(`<h3>${esc(l.subject)}${l.title ? ': ' + esc(l.title) : ''}</h3>${l.body ? `<p style="white-space:pre-wrap">${esc(l.body)}</p>` : ''}${(files || []).map(f => f.type === 'application/pdf' ? `<p><a class="btn" href="${dataBlobUrl(f.data)}" target="_blank" rel="noopener" download="${esc(f.name)}">Open PDF: ${esc(f.name)}</a></p>` : `<img class="hwimg" src="${esc(f.data)}" alt="${esc(f.name)}">`).join('') || '<p class="muted">No files.</p>'}<div class="foot"><button class="btn" onclick="closeModal()">Close</button></div>`);
+};
+App.delLesson = id => ask('Delete this lesson and its files?', async () => {
+  if (CLOUD && !(await cloud(async () => ck(await sb.from('lessons').delete().eq('id', id))))) return;
+  db.lessons = db.lessons.filter(x => x.id !== id);
+  if (!CLOUD) save();
+  render();
+});
+
+/* ---------- analytics for admin and principal, from the records already in the app ---------- */
+function analyticsPage() {
+  if (!mgmt()) return '<div class="card">Only the admin and principal can see this page.</div>';
+  const cur = today().slice(0, 7), months = sessionMonths().filter(m => m.key <= cur);
+  const acc = {};
+  Object.keys(db.attendance).forEach(k => {
+    const parts = k.split('|'), iso = parts[0], cls = parts[1];
+    if (!iso || !cls || holidayOf(iso)) return;
+    const mk = iso.slice(0, 7);
+    acc[cls] = acc[cls] || {};
+    const a = acc[cls][mk] = acc[cls][mk] || {p:0, t:0};
+    Object.values(db.attendance[k]).forEach(c => { if (c === 'P' || c === 'L' || c === 'A') { a.t++; if (c !== 'A') a.p++; } });
+  });
+  const attRows = db.classes.map(c => `<tr><td><b>${esc(c)}</b></td>${months.map(m => { const a = acc[c] && acc[c][m.key]; if (!a || !a.t) return '<td>-</td>'; const pct = Math.round(a.p / a.t * 100); return `<td${pct < 75 ? ' style="color:var(--bad);font-weight:700"' : ''}>${pct}%</td>`; }).join('')}</tr>`).join('');
+  const fs = db.students.map(s => ({s, f:feeOf(s)}));
+  const monthlyTotal = fs.reduce((a, x) => a + x.f.fee + x.f.hfee, 0);
+  const outstanding = fs.reduce((a, x) => a + x.f.due, 0);
+  const feeRows = months.map(m => {
+    const got = db.payments.filter(p => String(p.date || '').slice(0, 7) === m.key).reduce((a, p) => a + Number(p.amount), 0);
+    return `<tr><td>${esc(m.name)}</td><td class="num">${money(monthlyTotal)}</td><td class="num">${money(got)}</td></tr>`;
+  }).join('');
+  const exRows = db.exams.map(ex => {
+    const rs = db.students.map(s => calc(ex.id, s.id)).filter(r => r && r.entered > 0);
+    if (!rs.length) return `<tr><td>${esc(ex.name)}</td><td colspan="4" class="muted">No marks yet</td></tr>`;
+    const pass = rs.filter(r => r.result === 'Pass').length, avg = Math.round(rs.reduce((a, r) => a + r.pct, 0) / rs.length), gr = {};
+    rs.forEach(r => { gr[r.grade] = (gr[r.grade] || 0) + 1; });
+    return `<tr><td>${esc(ex.name)}</td><td>${rs.length}</td><td>${Math.round(pass / rs.length * 100)}%</td><td>${avg}%</td><td>${Object.keys(gr).sort().map(g => `${esc(g)}: ${gr[g]}`).join(', ')}</td></tr>`;
+  }).join('');
+  const risk = fs.map(({s, f}) => ({s, pct:attPct(s.id), dm:f.dueMonths.length, due:f.due}))
+    .filter(x => (x.pct !== null && x.pct < 75) || x.dm >= 2).sort((a, b) => b.due - a.due);
+  return `<div class="head"><h2>Analytics</h2></div>
+  <div class="card"><h3 style="margin-bottom:6px">Attendance by class and month</h3><p class="small muted" style="margin:0 0 8px">Holidays and Sundays are not counted. Red means below 75%.</p>
+    <div class="tw"><table><thead><tr><th>Class</th>${months.map(m => `<th>${esc(m.short)}</th>`).join('')}</tr></thead><tbody>${attRows || '<tr><td colspan="' + (months.length + 1) + '" class="empty">No classes yet.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:6px">Fee collection by month</h3>
+    <div class="stats"><div class="stat"><span class="muted small">Still due (all students)</span><b>${money(outstanding)}</b></div></div>
+    <p class="small muted" style="margin:0 0 8px">Expected = current monthly fees of all students, for each month.</p>
+    <div class="tw"><table><thead><tr><th>Month</th><th class="num">Expected</th><th class="num">Collected</th></tr></thead><tbody>${feeRows || '<tr><td colspan="3" class="empty">No months yet.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Exam pass and grades</h3>
+    <div class="tw"><table><thead><tr><th>Exam</th><th>Students</th><th>Pass %</th><th>Average</th><th>Grades</th></tr></thead><tbody>${exRows || '<tr><td colspan="5" class="empty">No exams yet.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:6px">Students at risk</h3><p class="small muted" style="margin:0 0 8px">Attendance below 75%, or fees due for 2 or more months. Biggest dues first.</p>
+    <div class="tw"><table><thead><tr><th style="text-align:left">Name</th><th>Class</th><th>Attendance</th><th>Months due</th><th class="num">Due</th></tr></thead><tbody>${risk.slice(0, 40).map(x => `<tr><td style="text-align:left">${esc(x.s.name)}</td><td>${esc(x.s.cls)}</td><td>${x.pct === null ? '-' : x.pct + '%'}</td><td>${x.dm}</td><td class="num">${money(x.due)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No students at risk.</td></tr>'}</tbody></table></div></div>`;
 }
 /* ---------- holidays: add, remove, Sundays on or off ---------- */
 App.addHoliday = () => {
