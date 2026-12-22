@@ -3494,13 +3494,13 @@ function typesetPage() {
     <label for="ty_cls">Class</label><select id="ty_cls">${clsOpts}</select>
     <label for="ty_sub">Subject</label><select id="ty_sub">${subOpts}</select>
     <label for="ty_title">Title</label><input id="ty_title" maxlength="120" placeholder="e.g. Unit test 2 question paper">
-    <div class="tools" style="margin-top:10px"><label class="btn" style="margin:0;color:var(--text)">Take or choose photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="App.tyPick(event)"></label></div>
-    <img id="ty_prev" alt="Photo preview" hidden style="max-width:100%;max-height:220px;display:block;margin-top:8px;border-radius:8px">
+    <div class="tools" style="margin-top:10px"><label class="btn" style="margin:0;color:var(--text)">Take photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="App.tyPick(event)"></label><label class="btn" style="margin:0;color:var(--text)">Choose from gallery<input type="file" accept="image/*" style="display:none" onchange="App.tyPick(event)"></label></div><label class="small" style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="ty_keep" checked style="width:auto;margin:0"> Keep this photo with the typed paper</label>
+    <img id="ty_prev" alt="Photo preview" hidden style="max-width:100%;max-height:220px;margin-top:8px;border-radius:8px">
     <div class="tools" style="margin-top:10px"><button class="btn primary" id="ty_go" onclick="App.tyConvert()">Convert to typed text</button><span id="ty_status" class="small muted" role="status"></span></div>
   </div>
   <div class="card">
     <label for="ty_out">Typed text (you can edit it)</label>
-    <textarea id="ty_out" rows="14" style="font-family:inherit" placeholder="The typed text appears here."></textarea>
+    <textarea id="ty_out" rows="14" style="font-family:inherit" placeholder="The typed text appears here."></textarea><p class="small muted" style="margin:10px 0 4px">Photo kept with this paper (if ticked above):</p><img id="ty_keep_prev" alt="Kept photo" hidden style="max-width:100%;border-radius:8px;border:1px solid var(--line)">
     <div class="tools" style="margin-top:10px"><button class="btn" onclick="App.tyCopy()">Copy</button><button class="btn" onclick="App.tyPrint()">Print or save as PDF</button><button class="btn primary" onclick="App.tySave()">Save to Lessons</button></div>
   </div>`;
 }
@@ -3522,7 +3522,7 @@ function tyCompress(file) {
 }
 App.tyPick = async ev => {
   const f = ev.target.files && ev.target.files[0]; if (!f) return;
-  try { tyImg = await tyCompress(f); const p = $('#ty_prev'); if (p) { p.src = tyImg; p.hidden = false; } }
+  try { tyImg = await tyCompress(f); const p = $('#ty_prev'); if (p) { p.src = tyImg; p.hidden = false; p.style.display = 'block'; } const k = $('#ty_keep_prev'); if (k) { k.src = tyImg; k.hidden = false; } }
   catch (e) { tyImg = null; toast('Could not read this photo. Try again.'); }
 };
 App.tyConvert = async () => {
@@ -3539,6 +3539,7 @@ App.tyConvert = async () => {
     if (st) st.textContent = e instanceof TypeError ? 'Could not reach the converter. Check your internet connection.' : e.message;
   } finally { if (btn) btn.disabled = false; }
 };
+const tyKeep = () => { const c = document.getElementById('ty_keep'); return !!(c && c.checked && tyImg); };
 function tyFormat(t) {
   let out = '', inList = false;
   const close = () => { if (inList) { out += '</ul>'; inList = false; } };
@@ -3557,22 +3558,29 @@ App.tyPrint = () => {
   if (!body.trim()) return toast('Nothing to print yet.');
   const w = window.open('', '_blank');
   if (!w) return toast('Allow pop-ups for this site, then try again.');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font-family:Georgia,serif;max-width:800px;margin:24px auto;padding:0 20px;color:#111;line-height:1.6}h1{text-align:center;color:#6B141A;margin:0}.sch{text-align:center;color:#444;margin:4px 0 18px}h3{margin:18px 0 6px}li{margin:4px 0}@media print{body{margin:10mm}}</style></head><body><h1>Lord Buddha Public School</h1><div class="sch">${esc(title)} · ${esc(val('ty_cls'))} · ${esc(val('ty_sub'))}</div>${tyFormat(body)}</body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font-family:Georgia,serif;max-width:800px;margin:24px auto;padding:0 20px;color:#111;line-height:1.6}h1{text-align:center;color:#6B141A;margin:0}.sch{text-align:center;color:#444;margin:4px 0 18px}h3{margin:18px 0 6px}li{margin:4px 0}@media print{body{margin:10mm}}</style></head><body><h1>Lord Buddha Public School</h1><div class="sch">${esc(title)} · ${esc(val('ty_cls'))} · ${esc(val('ty_sub'))}</div>${tyFormat(body)}${tyKeep() ? `<img src="${tyImg}" style="max-width:100%;margin:16px 0;border:1px solid #ccc">` : ''}</body></html>`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 };
 App.tySave = async () => {
   const cls = val('ty_cls'), sub = val('ty_sub'), title = val('ty_title').trim() || 'Typed notes', body = val('ty_out').trim();
   if (!cls || !sub) return toast('Choose a class and subject.');
   if (!body) return toast('Convert a photo first.');
+  const files = tyKeep() ? [{name: (title.replace(/[^\w\- ]+/g, '').trim() || 'paper') + '.jpg', type: 'image/jpeg', data: tyImg}] : [];
   const date = today();
   if (CLOUD) {
     let row = null;
-    const ok = await cloud(async () => { row = ck(await sb.from('lessons').insert({cls, subject:sub, lesson_date:date, title, body, by_name:S.user.name, file_count:0}).select().single()); });
+    const ok = await cloud(async () => {
+      row = ck(await sb.from('lessons').insert({cls, subject:sub, lesson_date:date, title, body, by_name:S.user.name, file_count:files.length}).select().single());
+      if (files.length) {
+        const r = await sb.from('lesson_files').insert(files.map(f => ({lesson_id:row.id, name:f.name, mime:f.type, data:f.data})));
+        if (r.error) { await sb.from('lessons').delete().eq('id', row.id); throw r.error; }
+      }
+    });
     if (!ok) return;
-    db.lessons.unshift({id:row.id, cls, subject:sub, date, title, body, by:S.user.name, files:[], nfiles:0});
+    db.lessons.unshift({id:row.id, cls, subject:sub, date, title, body, by:S.user.name, files, nfiles:files.length});
     if (typeof logAct === 'function') logAct('typed paper', title + ' (' + cls + ')');
   } else {
-    db.lessons.unshift({id:'l' + uid(), cls, subject:sub, date, title, body, by:S.user.name, files:[], nfiles:0}); save();
+    db.lessons.unshift({id:'l' + uid(), cls, subject:sub, date, title, body, by:S.user.name, files, nfiles:files.length}); save();
   }
   toast('Saved to Lessons.'); App.go('lessons');
 };
