@@ -2354,9 +2354,9 @@ function bottomBar() {
   return `<nav class="bottombar" aria-label="Quick menu">${items.map(i => `<button class="${S.page === i[0] ? 'on' : ''}" onclick="App.go('${i[0]}')">${ico(i[2])}${i[1]}</button>`).join('')}<button onclick="App.logout()">${ico('logout')}Logout</button></nav>`;
 }
 const NAV = {
-  admin: [['home', 'Home'], ['scan', 'Scan student'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['analytics', 'Analytics'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
+  admin: [['home', 'Home'], ['scan', 'Scan student'], ['typeset', 'Paper scan'], ['activity', 'Activity log'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['analytics', 'Analytics'], ['staffatt', 'Teacher attendance'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['fees', 'Fees'], ['teachers', 'Teachers'], ['notices', 'Notices'], ['settings', 'Settings'], ['profile', 'My account']],
   principal: null,
-  teacher: [['home', 'Home'], ['scan', 'Scan student'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
+  teacher: [['home', 'Home'], ['scan', 'Scan student'], ['typeset', 'Paper scan'], ['dash', 'Dashboard'], ['students', 'Students'], ['attendance', 'Attendance'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['perf', 'Daily performance'], ['marks', 'Exams and marks'], ['reports', 'Report cards'], ['admits', 'Admit cards'], ['notices', 'Notices'], ['profile', 'My account']],
   student: [['home', 'Home'], ['hw', 'Homework'], ['lessons', 'Lessons'], ['profile', 'My profile'], ['dash', 'My overview'], ['mypay', 'Fees and payment'], ['notices', 'Notices'], ['docs', 'My results and documents']]
 };
 NAV.principal = NAV.admin;
