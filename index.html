@@ -291,6 +291,27 @@ body{background:var(--paper);color:var(--text);}
   table.mcard td.act{justify-content:flex-start;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:8px;}
   table.mcard td.empty{text-align:center;display:block;}
 }
+
+/* ---- Ask AI assistant ---- */
+.ai-fab{position:fixed;bottom:76px;right:16px;z-index:30;background:#6B141A;color:#FACC15;border:2px solid #FACC15;border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.2);cursor:pointer;}
+.ai-sheet{position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);color:var(--text);border-top:3px solid #FACC15;border-radius:16px 16px 0 0;max-height:82vh;display:none;flex-direction:column;box-shadow:0 -8px 24px rgba(0,0,0,.2);}
+.ai-sheet.open{display:flex;}
+.ai-head{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#6B141A;color:#fff;border-radius:13px 13px 0 0;}
+.ai-head .sub{color:#FDE68A;font-size:12px;flex:1;}
+.ai-log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:180px;}
+.ai-b{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.45;font-size:15px;overflow-wrap:anywhere;}
+.ai-u{align-self:flex-end;background:#6B141A;color:#fff;border-bottom-right-radius:4px;}
+.ai-a{align-self:flex-start;background:var(--hover);color:var(--text);border:1px solid var(--line);border-bottom-left-radius:4px;}
+.ai-tools{margin-top:6px;text-align:right;}
+.ai-chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-top:1px solid var(--line);}
+.ai-chips .chip{flex:0 0 auto;cursor:pointer;}
+.ai-in{display:flex;gap:8px;padding:8px 12px 4px;align-items:flex-end;}
+.ai-in textarea{flex:1;min-height:44px;resize:none;margin:0;}
+.ai-note{padding:0 12px max(10px,env(safe-area-inset-bottom));margin:0;font-size:11.5px;}
+.ai-typing span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--muted);animation:aiDot 1s infinite ease-in-out;}
+.ai-typing span:nth-child(2){animation-delay:.15s;}
+.ai-typing span:nth-child(3){animation-delay:.3s;}
+@keyframes aiDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 </style>
 </head>
 <body>
@@ -2224,8 +2245,8 @@ const ico = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS
 function tile(page, label, icon) { return `<button class="tile" onclick="App.go('${page}')"><span class="ti">${ico(icon)}</span>${esc(label)}</button>`; }
 function round(page, label, icon, sub) { return `<button onclick="App.go('${page}')"><span class="rc">${ico(icon)}</span>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }
 const TILES = {
-  admin: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['scan','Scan student','card'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['analytics','Analytics','chart'], ['settings','Settings','gear']],
-  teacher: [['students','Students','users'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['scan','Scan student','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
+  admin: [['students','Students','users'], ['typeset','Paper scan','doc'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['staffatt','Teacher attendance','person'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['activity','Activity log','chart'], ['scan','Scan student','card'], ['teachers','Teachers','person'], ['notices','Notices','bell'], ['dash','Overview','chart'], ['analytics','Analytics','chart'], ['settings','Settings','gear']],
+  teacher: [['students','Students','users'], ['typeset','Paper scan','doc'], ['attendance','Attendance','clock'], ['hw','Homework','book'], ['lessons','Lessons','book'], ['perf','Daily performance','chart'], ['marks','Exams and marks','book'], ['reports','Report cards','doc'], ['admits','Admit cards','card'], ['scan','Scan student','card'], ['notices','Notices','bell'], ['dash','Overview','chart']],
   student: [['hw','Homework','book'], ['lessons','Lessons','book'], ['profile','My profile','person'], ['dash','Overview','chart'], ['docs','Results and documents','doc'], ['mypay','Fees and payment','card'], ['notices','Notices','bell']]
 };
 TILES.principal = TILES.admin;
@@ -2339,7 +2360,7 @@ const NAV = {
 };
 NAV.principal = NAV.admin;
 function shell() {
-  const u = S.user, pages = {scan:scanPage, activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage, lessons:lessonsPage, analytics:analyticsPage};
+  const u = S.user, pages = {typeset:typesetPage, scan:scanPage, activity:activityPage, dash:dashPage, students:studentsPage, attendance:attPage, staffatt:staffAttPage, marks:marksPage, docs:docsPage, reports:reportsPage, admits:admitsPage, fees:feesPage, settings:settingsPage, teachers:teachersPage, notices:noticesPage, home:homePage, profile:profilePage, mypay:mypayPage, perf:perfPage, hw:hwPage, lessons:lessonsPage, analytics:analyticsPage};
   if (!NAV[u.role].some(n => n[0] === S.page)) S.page = 'home';
   return `<header class="top"><span class="brand"><span class="logo-badge"><img src="${logoSrc()}" alt=""></span><span class="brand-name">${esc(db.school.name)}</span></span>
     <span class="who"><span class="nm">${esc(u.name)}</span><span class="role">${esc(u.role)}</span>${deferredInstall ? '<button id="installBtn" class="btn sm" onclick="App.install()">Install app</button>' : ''}<button class="btn sm" onclick="App.logout()">Sign out</button></span></header>
@@ -2918,7 +2939,7 @@ function drawStudentQr() {
   ['qr_me', 'qr_me_home'].forEach(id => { if (document.getElementById(id)) qrInto(id, st.student_no); });
 }
 const _render0 = render;
-render = function () { if (db && db.classes) db.classes.sort(classSort); _render0(); drawStudentQr(); drawHelpButton(); };
+render = function () { if (db && db.classes) db.classes.sort(classSort); _render0(); drawStudentQr(); drawHelpButton(); drawAiButton(); };
 /* ---------- Help: a menu-based assistant. No internet and no AI key. Answers come only from this app's records, and each user sees only what their role allows. Hindi and English. ---------- */
 const BOT_NAME = 'Kumar Ankit Kumar';
 const BOT_PIC = 'data:image/jpeg;base64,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';
@@ -3382,6 +3403,178 @@ function analyticsPage() {
     <div class="tw"><table><thead><tr><th style="text-align:left">Name</th><th>Class</th><th>Attendance</th><th>Months due</th><th class="num">Due</th></tr></thead><tbody>${risk.slice(0, 40).map(x => `<tr><td style="text-align:left">${esc(x.s.name)}</td><td>${esc(x.s.cls)}</td><td>${x.pct === null ? '-' : x.pct + '%'}</td><td>${x.dm}</td><td class="num">${money(x.due)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No students at risk.</td></tr>'}</tbody></table></div></div>`;
 }
 
+
+/* ---------- Ask AI: school assistant (Gemini, through /api/chat). Chat stays in this page only. ---------- */
+const AI_CHIPS = {
+  staff: ["Draft a bilingual notice", "List students below 75% attendance", "Write a polite fee reminder"],
+  student: ["Explain today's homework", "Translate latest notice to Hindi", "Check my attendance summary"]
+};
+const AI_NOTE = 'Answers are based on school records shown to you. Check important facts with the school office.';
+let aiMsgs = [], aiBusy = false;
+const aiRole = () => (S.user && S.user.role === 'student') ? 'student' : (S.user ? S.user.role : '');
+function buildAiContext() {
+  const u = S.user;
+  if (u.role === 'student') {
+    const st = db.students.find(s => s.id === u.sid);
+    if (!st) return {role: 'student', note: 'No student record is linked to this login.'};
+    const f = feeOf(st);
+    const hw = db.hw.filter(h => h.cls === st.cls).slice(0, 5).map(h => ({subject: h.subject, title: h.title || '', due: h.due || '', body: String(h.body || '').slice(0, 300)}));
+    const nt = db.notices.slice(0, 5).map(n => ({title: n.title, body: String(n.body || '').slice(0, 300), date: n.date}));
+    return {role: 'student', student: {name: st.name, class: st.cls, roll: st.roll, attendancePercent: attPct(st.id), dueFees: f.due, currency: db.school.currency || 'Rs.'}, homework: hw, notices: nt};
+  }
+  const list = scopeStudents();
+  const pcts = list.map(s => attPct(s.id)).filter(x => x !== null);
+  const avg = pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null;
+  const low = list.map(s => ({name: s.name, class: s.cls, attendancePercent: attPct(s.id)})).filter(x => x.attendancePercent !== null && x.attendancePercent < 75).slice(0, 50);
+  const totalDue = list.reduce((a, s) => a + feeOf(s).due, 0);
+  return {role: u.role, totalStudents: list.length, averageAttendancePercent: avg, studentsBelow75Percent: low, totalDueFees: totalDue, currency: db.school.currency || 'Rs.'};
+}
+function drawAiButton() {
+  const old = document.getElementById('ai_fab');
+  if (!S.user) { if (old) old.remove(); const sh = document.getElementById('ai_sheet'); if (sh) sh.remove(); return; }
+  if (old) return;
+  const b = document.createElement('button'); b.id = 'ai_fab'; b.type = 'button'; b.className = 'ai-fab'; b.textContent = 'Ask AI';
+  b.setAttribute('aria-label', 'Ask AI school assistant'); b.onclick = () => App.aiOpen(); document.body.appendChild(b);
+}
+function aiRender() {
+  let sh = document.getElementById('ai_sheet');
+  if (!sh) { sh = document.createElement('div'); sh.id = 'ai_sheet'; sh.className = 'ai-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-label', 'Ask AI'); document.body.appendChild(sh); }
+  const chips = AI_CHIPS[aiRole() === 'student' ? 'student' : 'staff'];
+  const bubbles = aiMsgs.map((m, i) => m.role === 'user'
+    ? `<div class="ai-b ai-u">${esc(m.text)}</div>`
+    : `<div class="ai-b ai-a">${esc(m.text).replace(/\n/g, '<br>')}<div class="ai-tools"><button class="btn sm" onclick="App.aiCopy(${i})">Copy</button></div></div>`).join('');
+  const typing = aiBusy ? '<div class="ai-b ai-a ai-typing" aria-label="Thinking"><span></span><span></span><span></span></div>' : '';
+  const intro = '<div class="ai-b ai-a">Hello! Ask me about school work, notices or records. Tap a suggestion below or type your own question.</div>';
+  sh.innerHTML = `<div class="ai-head"><b>Ask AI</b><span class="sub">Lord Buddha Public School</span><button class="btn sm" onclick="App.aiClose()" aria-label="Close">&times;</button></div>
+    <div class="ai-log" id="ai_log">${aiMsgs.length ? bubbles : intro}${typing}</div>
+    <div class="ai-chips">${chips.map((c, i) => `<button type="button" class="chip" onclick="App.aiChip(${i})">${esc(c)}</button>`).join('')}</div>
+    <form class="ai-in" onsubmit="App.aiSendBox(event)"><textarea id="ai_in" rows="2" maxlength="1000" placeholder="Type your question" aria-label="Your question"></textarea><button class="btn primary" type="submit" ${aiBusy ? 'disabled' : ''}>Send</button></form>
+    <p class="ai-note small muted">${esc(AI_NOTE)}</p>`;
+  const lg = document.getElementById('ai_log'); if (lg) lg.scrollTop = lg.scrollHeight;
+}
+function copyText(t) {
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); toast(ok ? 'Copied. You can paste it now.' : 'Could not copy. Select the text and copy it.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('Copied. You can paste it now.'), fallback); else fallback();
+}
+App.aiOpen = () => { aiRender(); document.getElementById('ai_sheet').classList.add('open'); };
+App.aiClose = () => { const sh = document.getElementById('ai_sheet'); if (sh) sh.classList.remove('open'); };
+App.aiChip = i => App.aiSend(AI_CHIPS[aiRole() === 'student' ? 'student' : 'staff'][i]);
+App.aiSendBox = ev => { ev.preventDefault(); const el = document.getElementById('ai_in'); const t = el ? el.value : ''; App.aiSend(t); };
+App.aiCopy = i => { const m = aiMsgs[i]; if (m) copyText(m.text); };
+App.aiSend = async text => {
+  text = String(text || '').trim().slice(0, 1000);
+  if (!text || aiBusy || !S.user) return;
+  aiMsgs.push({role: 'user', text}); aiBusy = true; aiRender();
+  const history = aiMsgs.slice(-12).map(m => ({role: m.role === 'user' ? 'user' : 'model', text: m.text}));
+  let reply;
+  try {
+    const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({messages: history, role: aiRole(), schoolContext: buildAiContext()})});
+    let data = {}; try { data = await r.json(); } catch (e) {}
+    if (r.status === 404) reply = 'The AI assistant is not set up on this website yet. Please ask the school office to finish the setup.';
+    else if (!r.ok || !data.text) reply = data.error || 'The assistant could not answer just now. Please try again.';
+    else reply = data.text;
+  } catch (e) { reply = 'Could not reach the assistant. Check your internet connection and try again.'; }
+  aiMsgs.push({role: 'model', text: reply}); aiBusy = false; aiRender();
+};
+
+/* ---------- Paper scan: photo of handwritten question paper or notes, typed out ---------- */
+let tyImg = null;
+function typesetPage() {
+  if (!(isMgmt(S.user) || S.user.role === 'teacher')) return '<p class="muted">Only staff can use this page.</p>';
+  const mine = myClasses();
+  const clsOpts = mine.map(c => `<option>${esc(c)}</option>`).join('');
+  const subOpts = db.subjects.map(s => `<option>${esc(s)}</option>`).join('');
+  return `<h2>Paper scan</h2>
+  <p class="small muted">Take a photo of a handwritten question paper or notes. It is typed out so you can check it, then print it or save it to Lessons.</p>
+  <div class="card" style="border-left:4px solid var(--gold)"><b>Privacy:</b> Do not photograph papers that show student names, marks, phone numbers or addresses. The free Gemini service may use the photo to improve Google products.</div>
+  <div class="card">
+    <label for="ty_kind">What is this?</label>
+    <select id="ty_kind"><option value="question_paper">Question paper</option><option value="notes">Notes</option></select>
+    <label for="ty_cls">Class</label><select id="ty_cls">${clsOpts}</select>
+    <label for="ty_sub">Subject</label><select id="ty_sub">${subOpts}</select>
+    <label for="ty_title">Title</label><input id="ty_title" maxlength="120" placeholder="e.g. Unit test 2 question paper">
+    <div class="tools" style="margin-top:10px"><label class="btn" style="margin:0;color:var(--text)">Take or choose photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="App.tyPick(event)"></label></div>
+    <img id="ty_prev" alt="Photo preview" hidden style="max-width:100%;max-height:220px;display:block;margin-top:8px;border-radius:8px">
+    <div class="tools" style="margin-top:10px"><button class="btn primary" id="ty_go" onclick="App.tyConvert()">Convert to typed text</button><span id="ty_status" class="small muted" role="status"></span></div>
+  </div>
+  <div class="card">
+    <label for="ty_out">Typed text (you can edit it)</label>
+    <textarea id="ty_out" rows="14" style="font-family:inherit" placeholder="The typed text appears here."></textarea>
+    <div class="tools" style="margin-top:10px"><button class="btn" onclick="App.tyCopy()">Copy</button><button class="btn" onclick="App.tyPrint()">Print or save as PDF</button><button class="btn primary" onclick="App.tySave()">Save to Lessons</button></div>
+  </div>`;
+}
+function tyCompress(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const max = 1600, k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = () => reject(new Error('bad image')); im.src = fr.result;
+    };
+    fr.onerror = () => reject(fr.error); fr.readAsDataURL(file);
+  });
+}
+App.tyPick = async ev => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  try { tyImg = await tyCompress(f); const p = $('#ty_prev'); if (p) { p.src = tyImg; p.hidden = false; } }
+  catch (e) { tyImg = null; toast('Could not read this photo. Try again.'); }
+};
+App.tyConvert = async () => {
+  if (!tyImg) return toast('Take or choose a photo first.');
+  const btn = $('#ty_go'), st = $('#ty_status');
+  if (btn) btn.disabled = true; if (st) st.textContent = 'Converting... this can take 20 to 40 seconds.';
+  try {
+    const r = await fetch('/api/transcribe', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({image: tyImg.split(',')[1], kind: val('ty_kind')})});
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (r.status === 404) throw new Error('The photo feature is not set up on this website yet. Ask the school office to finish the setup.');
+    if (!r.ok || !d.text) throw new Error(d.error || 'Could not convert. Try a clearer photo.');
+    $('#ty_out').value = d.text; if (st) st.textContent = 'Done. Check the text carefully before you save or print.';
+  } catch (e) {
+    if (st) st.textContent = e instanceof TypeError ? 'Could not reach the converter. Check your internet connection.' : e.message;
+  } finally { if (btn) btn.disabled = false; }
+};
+function tyFormat(t) {
+  let out = '', inList = false;
+  const close = () => { if (inList) { out += '</ul>'; inList = false; } };
+  String(t).split(/\r?\n/).forEach(raw => {
+    const l = raw.trim();
+    if (!l) { close(); return; }
+    if (/^#{1,2}\s/.test(l)) { close(); out += `<h3>${esc(l.replace(/^#+\s*/, ''))}</h3>`; }
+    else if (/^[-*•]\s+/.test(l)) { if (!inList) { out += '<ul>'; inList = true; } out += `<li>${esc(l.replace(/^[-*•]\s+/, ''))}</li>`; }
+    else { close(); out += `<p>${esc(l)}</p>`; }
+  });
+  close(); return out;
+}
+App.tyCopy = () => { const t = val('ty_out'); if (!t.trim()) return toast('Nothing to copy yet.'); copyText(t); };
+App.tyPrint = () => {
+  const body = val('ty_out'), title = val('ty_title').trim() || 'Typed notes';
+  if (!body.trim()) return toast('Nothing to print yet.');
+  const w = window.open('', '_blank');
+  if (!w) return toast('Allow pop-ups for this site, then try again.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font-family:Georgia,serif;max-width:800px;margin:24px auto;padding:0 20px;color:#111;line-height:1.6}h1{text-align:center;color:#6B141A;margin:0}.sch{text-align:center;color:#444;margin:4px 0 18px}h3{margin:18px 0 6px}li{margin:4px 0}@media print{body{margin:10mm}}</style></head><body><h1>Lord Buddha Public School</h1><div class="sch">${esc(title)} · ${esc(val('ty_cls'))} · ${esc(val('ty_sub'))}</div>${tyFormat(body)}</body></html>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+};
+App.tySave = async () => {
+  const cls = val('ty_cls'), sub = val('ty_sub'), title = val('ty_title').trim() || 'Typed notes', body = val('ty_out').trim();
+  if (!cls || !sub) return toast('Choose a class and subject.');
+  if (!body) return toast('Convert a photo first.');
+  const date = today();
+  if (CLOUD) {
+    let row = null;
+    const ok = await cloud(async () => { row = ck(await sb.from('lessons').insert({cls, subject:sub, lesson_date:date, title, body, by_name:S.user.name, file_count:0}).select().single()); });
+    if (!ok) return;
+    db.lessons.unshift({id:row.id, cls, subject:sub, date, title, body, by:S.user.name, files:[], nfiles:0});
+    if (typeof logAct === 'function') logAct('typed paper', title + ' (' + cls + ')');
+  } else {
+    db.lessons.unshift({id:'l' + uid(), cls, subject:sub, date, title, body, by:S.user.name, files:[], nfiles:0}); save();
+  }
+  toast('Saved to Lessons.'); App.go('lessons');
+};
 /* ---------- helpers for the refactor ---------- */
 const rollKey = r => /^\d+$/.test(String(r).trim()) ? String(Number(r)) : String(r || '').trim().toLowerCase();
 function classRank(c) {
@@ -3407,7 +3600,7 @@ function offerHtml(k, html) {
   return html + (offer ? `<div style="text-align:right;margin:-6px 0 12px"><button class="btn sm" onclick="App.dismiss('${k}')">Not now</button></div>` : '');
 }
 const TILE_GROUPS = [
-  ['Academics', ['marks', 'reports', 'admits', 'lessons', 'hw', 'docs']],
+  ['Academics', ['marks', 'reports', 'admits', 'lessons', 'hw', 'docs', 'typeset']],
   ['Attendance & records', ['attendance', 'staffatt', 'perf', 'activity', 'dash']],
   ['Administration', ['students', 'teachers', 'notices', 'fees', 'scan', 'analytics', 'settings', 'profile', 'mypay']],
 ];
