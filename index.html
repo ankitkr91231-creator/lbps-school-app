@@ -3558,9 +3558,9 @@ App.tyCopy = () => { const t = val('ty_out'); if (!t.trim()) return toast('Nothi
 /* professional print layout: bold question numbers, marks on the right, plain bullets */
 function tyFormatPro(t) {
   return String(t).split(/\r?\n/).map(raw => {
-    const l = raw.trim();
+    const l = raw.trim().replace(/\*\*|__/g, '').replace(/^\*\s+/, '- ');
     if (!l) return '<div class="gap"></div>';
-    if (/^#{1,2}\s/.test(l)) return `<h3>${esc(l.replace(/^#+\s*/, ''))}</h3>`;
+    if (/^#{1,2}\s/.test(l)) return `<h3>${esc(l.replace(/^#+\s*/, '').replace(/\*\*|__/g, ''))}</h3>`;
     if (/^[-*•]\s+/.test(l)) return `<p class="bl">&bull; ${esc(l.replace(/^[-*•]\s+/, ''))}</p>`;
     const m = l.match(/^((?:Q\s*)?\d+\s*[.)])\s*(.*?)\s*(?:\((\d+(?:\.\d+)?)\))?$/i);
     if (m) return `<p class="qn"><b>${esc(m[1])}</b> ${esc(m[2])}${m[3] ? ` <span class="mk">(${esc(m[3])})</span>` : ''}</p>`;
@@ -3580,7 +3580,8 @@ function tyDoPrint() {
   const sign = isQP ? '<div class="sign"><span>Signature of Subject Teacher: ____________________</span><span>Principal: ____________________</span></div>' : '';
   const keep = tyKeep() ? `<img src="${tyImg}" alt="" style="max-width:100%;margin:16px 0;border:1px solid #ccc">` : '';
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
-    body{font-family:"Times New Roman",Georgia,serif;max-width:800px;margin:24px auto;padding:0 22px;color:#111;line-height:1.55;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:A4;margin:14mm 16mm}
+    body{font-family:"Times New Roman",Georgia,serif;max-width:178mm;margin:16px auto;padding:0 4mm;color:#111;font-size:14px;line-height:1.5;position:relative;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     .hd{text-align:center;border-bottom:3px double #6B141A;padding-bottom:8px}
     .hd h1{color:#6B141A;margin:0;font-size:28px;letter-spacing:.5px}
     .ad{color:#333;font-size:15px;margin-top:3px}
@@ -3595,7 +3596,7 @@ function tyDoPrint() {
     .sign{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;margin-top:48px;font-size:14px}
     .wm{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;z-index:-1;pointer-events:none}
     .wm img{width:62%;max-width:520px;opacity:.08}
-    @media print{body{margin:10mm}}
+    @media print{body{margin:0 auto;padding:0;max-width:none}}
   </style></head><body>${wm}
     <div class="hd"><h1>${esc(school)}</h1><div class="ad">${esc(PAPER_ADDRESS)}</div></div>
     <div class="meta">${meta.map(m => `<span><b>${esc(m[0])}:</b> ${esc(m[1])}</span>`).join('')}</div>
